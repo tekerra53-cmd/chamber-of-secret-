@@ -29,7 +29,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
     <form className="form" onSubmit={submit}>
       {mode === "register" && <div className="field"><label htmlFor="username">Username</label><input id="username" name="username" autoComplete="nickname" minLength={3} maxLength={24} required /></div>}
       <div className="field"><label htmlFor="email">Email</label><input id="email" name="email" type="email" autoComplete="email" maxLength={254} required /></div>
-      <div className="field"><label htmlFor="password">Password</label><input id="password" name="password" type="password" autoComplete={mode === "login" ? "current-password" : "new-password"} minLength={12} maxLength={128} required /><small className="muted">Use at least 12 characters.</small></div>
+      <div className="field"><label htmlFor="password">Password</label><input id="password" name="password" type="password" autoComplete={mode === "login" ? "current-password" : "new-password"} minLength={6} maxLength={128} required /><small className="muted">Use at least 6 characters. A longer unique password is safer.</small></div>
       {error && <div className="form-error" role="alert">{error}</div>}
       <button className="button" disabled={busy}>{busy ? "Please wait…" : mode === "login" ? "Sign in" : "Submit request"}</button>
     </form>

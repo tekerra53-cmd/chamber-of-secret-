@@ -13,12 +13,24 @@ Next.js + Supabase foundation for the private gaming community. The application 
 2. Set `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, and `RATE_LIMIT_SECRET` in `.env.local`. Generate a secret with `node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"`. Never expose the service-role key or rate-limit secret to the browser or commit them. Without these values the application directs auth flows to a setup page.
 3. Apply `supabase/migrations/20261209200000_foundation.sql` using the Supabase CLI or SQL editor.
 4. In Supabase Auth, configure email confirmation and production redirect URLs.
-5. Promote the first trusted administrator manually in the Supabase SQL editor:
+5. Register your admin account and confirm its email. Then promote that account in the Supabase SQL editor:
 
    ```sql
    insert into public.admin_roles (user_id, role)
-   select id, 'main_admin' from auth.users where email = 'admin@example.com';
+   select id, 'main_admin'
+   from auth.users
+   where lower(email) = lower('YOUR_SIGNUP_EMAIL')
+   on conflict (user_id) do update set role = excluded.role;
+
+   update public.profiles
+   set status = 'approved'
+   where id = (
+     select id from auth.users
+     where lower(email) = lower('YOUR_SIGNUP_EMAIL')
+   );
    ```
+
+   The password is created through Supabase Auth and is never placed in SQL or source control. The app accepts passwords of at least six characters; longer unique passwords are strongly recommended, especially for administrators.
 
 6. Install and run:
 

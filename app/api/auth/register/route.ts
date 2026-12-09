@@ -7,7 +7,7 @@ import { createServerSupabase } from "@/lib/supabase/server";
 const schema = z.object({
   username: z.string().trim().min(3).max(24).regex(/^[A-Za-z0-9_-]+$/),
   email: z.string().trim().email().max(254),
-  password: z.string().min(12).max(128),
+  password: z.string().min(6).max(128),
 });
 
 export async function POST(request: NextRequest) {

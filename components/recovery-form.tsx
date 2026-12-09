@@ -27,7 +27,7 @@ export function RecoveryForm({ reset = false }: { reset?: boolean }) {
 
   return <form className="form" onSubmit={submit}>
     {!reset && <div className="field"><label htmlFor="email">Email</label><input id="email" name="email" type="email" autoComplete="email" required /></div>}
-    {reset && <div className="field"><label htmlFor="password">New password</label><input id="password" name="password" type="password" minLength={12} maxLength={128} autoComplete="new-password" required /><small className="muted">Use at least 12 characters.</small></div>}
+    {reset && <div className="field"><label htmlFor="password">New password</label><input id="password" name="password" type="password" minLength={6} maxLength={128} autoComplete="new-password" required /><small className="muted">Use at least 6 characters. A longer unique password is safer.</small></div>}
     {error && <div className="form-error" role="alert">{error}</div>}
     {message && <div className="form-success" role="status">{message}</div>}
     <button className="button">{reset ? "Update password" : "Send recovery link"}</button>

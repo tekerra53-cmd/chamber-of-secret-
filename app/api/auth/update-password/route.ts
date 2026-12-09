@@ -4,7 +4,7 @@ import { readLimitedJson } from "@/lib/http";
 import { rateLimitKey } from "@/lib/rate-limit-key";
 import { createServerSupabase } from "@/lib/supabase/server";
 
-const schema = z.object({ password: z.string().min(12).max(128) });
+const schema = z.object({ password: z.string().min(6).max(128) });
 
 export async function POST(request: NextRequest) {
   if (!request.headers.get("origin") || request.headers.get("origin") !== request.nextUrl.origin) {
@@ -13,7 +13,7 @@ export async function POST(request: NextRequest) {
   const body = await readLimitedJson(request);
   if (!body.ok) return NextResponse.json({ error: body.error }, { status: body.status });
   const parsed = schema.safeParse(body.data);
-  if (!parsed.success) return NextResponse.json({ error: "Password must contain at least 12 characters." }, { status: 400 });
+  if (!parsed.success) return NextResponse.json({ error: "Password must contain at least 6 characters." }, { status: 400 });
 
   const supabase = await createServerSupabase();
   const { data: { user }, error: authError } = await supabase.auth.getUser();
