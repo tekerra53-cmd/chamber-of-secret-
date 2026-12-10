@@ -41,7 +41,7 @@ export async function middleware(request: NextRequest) {
 
     const configurationRequired = [
       "/dashboard", "/games", "/leaderboard", "/admin", "/login", "/register",
-      "/pending", "/forgot-password", "/reset-password", "/auth/callback",
+      "/pending", "/auth/callback",
     ];
     if (configurationRequired.some((route) => request.nextUrl.pathname.startsWith(route))) {
       const url = request.nextUrl.clone();

@@ -14,8 +14,9 @@ h1,h2,h3,.brand{font-family:Cinzel,Georgia,serif}
 .landing-hero h1{font-size:clamp(38px,7vw,76px);line-height:1.15;letter-spacing:-1.6px;margin:22px 0}
 .landing-hero h1 span{color:#bb7770}
 .landing-hero p{color:var(--ash);font-size:14px;line-height:1.8;max-width:500px;margin:0 0 30px}
-.button{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:0 18px;background:var(--red);border:1px solid #742020;border-radius:3px;color:white;font-size:11px;font-weight:700}
+.button{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:0 18px;background:var(--red);border:1px solid #742020;border-radius:3px;color:white;font-size:11px;font-weight:700;cursor:pointer}
 .button:hover{background:#a10b0b}
+.button:disabled{opacity:.55;cursor:not-allowed}
 .button-outline{background:transparent;color:var(--bone)}
 .text-link{font-size:11px;color:var(--ash)}
 .landing footer{height:58px;border-top:1px solid var(--line);display:flex;align-items:center;gap:10px;font-size:8px;letter-spacing:1.7px;color:var(--ash)}
@@ -33,13 +34,22 @@ h1,h2,h3,.brand{font-family:Cinzel,Georgia,serif}
 .field input{width:100%;height:44px;background:#0a0a0a;color:var(--bone);border:1px solid var(--line);border-radius:2px;padding:0 12px;outline:none}
 .field input:focus{border-color:#743232}
 .form .button{width:100%;margin-top:6px}
+.google-signin-button{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:44px;margin-top:18px;border:1px solid #d5d5d5;border-radius:4px;background:#fff;color:#222;font-size:12px;font-weight:600}
+.google-signin-button:hover{background:#f4f4f4}
+.google-mark{font-family:Arial,sans-serif;font-size:18px;font-weight:700;color:#4285f4}
 .form-error,.form-success{font-size:11px;padding:10px;margin:10px 0;border:1px solid #703030;background:#201111;color:#efaaaa}
 .form-success{border-color:#39573d;background:#111b13;color:#b8d3bb}
 .auth-bottom{text-align:center;margin-top:18px}
-.dashboard{max-width:1000px;margin:0 auto;padding:36px 22px}
+.dashboard{max-width:1180px;margin:0 auto;padding:36px 22px}
 .dash-header{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-bottom:26px}
 .dash-header h1{font-size:25px;margin:5px 0}
 .dash-header form{margin:0}
+.dashboard-actions{display:flex;align-items:center;gap:8px}
+.dashboard-announcements{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.dashboard-announcements article{padding:14px;border:1px solid var(--line);background:#0d0d0d}
+.dashboard-announcements h3{margin:8px 0;font-size:13px}
+.dashboard-announcements p{white-space:pre-wrap;color:var(--ash);font-size:11px;line-height:1.7;margin:0}
+.announcement-date{color:var(--gold);font-size:9px}
 .button-secondary{background:#171414;border:1px solid var(--line);color:var(--bone);min-height:38px;padding:0 14px;border-radius:3px;font-size:10px}
 .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:20px 0}
 .stat-card{padding:16px}
@@ -54,4 +64,66 @@ h1,h2,h3,.brand{font-family:Cinzel,Georgia,serif}
 .row-actions{display:flex;gap:6px}
 .row-actions form{margin:0}
 .empty{padding:24px;text-align:center;color:var(--ash);font-size:11px}
+.admin-dashboard{max-width:1320px}
+.admin-tabs{display:flex;gap:5px;overflow-x:auto;border-bottom:1px solid var(--line);margin:0 0 18px;padding-bottom:10px}
+.admin-tabs a{white-space:nowrap;padding:10px 13px;border:1px solid transparent;color:var(--ash);font-size:10px;text-transform:capitalize}
+.admin-tabs a:hover,.admin-tabs a.active{background:#1a1212;color:var(--bone);border-color:#513030}
+.admin-section-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:16px}
+.admin-section-heading h2{margin-bottom:5px}
+.admin-section-heading p{margin:0}
+.admin-count{color:var(--gold);font-size:10px;white-space:nowrap}
+.admin-filter{display:flex;gap:8px;align-items:center;margin-bottom:15px}
+.admin-filter input,.admin-filter select,.inline-edit input,.inline-edit select,.admin-form-row input,.team-edit-form input,.team-edit-form select,.assign-form select,.announcement-form input,.announcement-form textarea,.announcement-form select,.announcement-edit input,.announcement-edit textarea,.announcement-edit select{min-width:0;min-height:38px;padding:8px 10px;border:1px solid var(--line);border-radius:2px;background:#0b0b0b;color:var(--bone);outline:none}
+.admin-filter input:focus,.inline-edit input:focus,.admin-form-row input:focus,.announcement-form input:focus,.announcement-form textarea:focus,.announcement-edit input:focus,.announcement-edit textarea:focus{border-color:#743232}
+.admin-filter input{flex:1}
+.admin-table-wrap{overflow-x:auto}
+.admin-table{min-width:760px}
+.admin-table td{vertical-align:middle}
+.admin-table small.member-status{display:block;margin-top:4px}
+.member-username{display:block;font-weight:600}
+.member-status{font-size:8px;color:var(--ash);text-transform:capitalize}
+.status-approved{color:#8ac49b}
+.status-pending{color:var(--gold)}
+.status-rejected,.status-suspended{color:#dc7777}
+.inline-edit{display:flex;gap:6px;align-items:center}
+.inline-edit input{width:128px}
+.inline-edit select{width:130px}
+.inline-edit .button-secondary{white-space:nowrap}
+.admin-form-row{display:flex;align-items:flex-end;flex-wrap:wrap;gap:10px}
+.admin-form-row label,.team-edit-form label,.announcement-form label,.announcement-edit label{display:flex;flex-direction:column;gap:6px;color:var(--ash);font-size:9px;text-transform:uppercase;letter-spacing:.7px}
+.admin-form-row input{min-width:150px}
+.admin-form-row .grow{flex:1}
+.season-editor{padding:14px;border:1px solid var(--line);background:#0d0d0d}
+.archive-list{margin-top:16px;color:var(--ash);font-size:10px}
+.archive-list summary{cursor:pointer;color:var(--gold)}
+.archive-list li{margin:8px 0}
+.team-admin-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-top:18px}
+.team-admin-card{padding:15px;border:1px solid var(--line);background:#0d0d0d;min-width:0}
+.team-title{display:flex;align-items:center;gap:10px;margin-bottom:12px;font-family:Cinzel,Georgia,serif}
+.team-emblem{color:var(--gold);font-size:23px}
+.team-edit-form,.announcement-form,.announcement-edit{display:grid;gap:10px}
+.team-edit-form input,.team-edit-form select,.announcement-form input,.announcement-form textarea,.announcement-form select,.announcement-edit input,.announcement-edit textarea,.announcement-edit select{width:100%;font-size:11px;text-transform:none;letter-spacing:normal}
+.team-edit-form textarea,.announcement-form textarea,.announcement-edit textarea{resize:vertical;line-height:1.6}
+.team-roster{border-top:1px solid var(--line);margin-top:16px;padding-top:12px}
+.team-roster h3,.announcement-form h3{font-size:12px;margin:0 0 10px}
+.roster-row{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid #211e1e;font-size:10px}
+.text-button{border:0;background:transparent;color:#d58484;font-size:9px;cursor:pointer}
+.assign-form{display:flex;gap:6px;margin-top:10px}
+.assign-form select{flex:1}
+.announcement-form{max-width:680px;padding:16px;border:1px solid var(--line);background:#0d0d0d}
+.announcement-list{display:grid;gap:10px;margin-top:16px}
+.announcement-edit{padding:15px;border:1px solid var(--line);background:#0d0d0d}
+.announcement-actions{display:flex;align-items:center;gap:8px}
+.announcement-actions .status{margin-right:auto}
+.announcement-actions select{min-height:36px}
+.announcement-published{color:#8ac49b}
+.announcement-draft{color:var(--gold)}
+.audit-table{min-width:900px}
+.audit-table code{display:block;max-width:320px;white-space:pre-wrap;overflow-wrap:anywhere;color:#b9aaa0;font-size:9px}
+.admin-footer{display:flex;align-items:center;gap:10px;margin-top:20px;color:var(--ash);font-size:10px}
+.admin-footer a{color:var(--gold)}
+.confirmation-help{margin-top:24px;padding-top:18px;border-top:1px solid var(--line)}
+.confirmation-help h2{font-size:13px;margin:0 0 5px}
+.confirmation-help .form{margin-top:12px}
 @media(max-width:620px){.landing-header nav{gap:12px}.landing-header nav>a:first-child{display:none}.landing-actions{align-items:flex-start;flex-direction:column;gap:15px}.cards{grid-template-columns:1fr}.dash-header{align-items:flex-start}.panel{overflow-x:auto}.table{min-width:520px}}
+@media(max-width:720px){.admin-dashboard{padding:22px 14px}.admin-section-heading{flex-direction:column}.admin-filter{align-items:stretch;flex-direction:column}.admin-filter input,.admin-filter select,.admin-filter button{width:100%;min-height:42px}.inline-edit{min-width:390px}.dashboard-actions{flex-wrap:wrap;justify-content:flex-end}.admin-form-row{align-items:stretch;flex-direction:column}.admin-form-row label,.admin-form-row input,.admin-form-row button{width:100%}.team-admin-grid{grid-template-columns:1fr}.announcement-actions{flex-wrap:wrap}}

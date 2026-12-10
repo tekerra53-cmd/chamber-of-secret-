@@ -1,46 +1,342 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { createAdminSupabase } from "@/lib/supabase/admin";
-import { createServerSupabase } from "@/lib/supabase/server";
-import { headers } from "next/headers";
-import { rateLimitKey } from "@/lib/rate-limit-key";
+import { z } from "zod";
+import { requireMainAdmin, writeAdminAudit } from "@/lib/admin";
 
-export async function reviewMembership(formData: FormData) {
-  const requestHeaders = await headers();
-  const origin = requestHeaders.get("origin");
-  const host = requestHeaders.get("x-forwarded-host") ?? requestHeaders.get("host");
-  if (!origin || new URL(origin).host !== host) throw new Error("Invalid request origin");
-  const userId = formData.get("userId");
-  const status = formData.get("status");
-  if (typeof userId !== "string" || !/^[0-9a-f-]{36}$/i.test(userId) || !["approved", "rejected"].includes(String(status))) {
-    throw new Error("Invalid membership decision");
+const uuid = z.string().uuid();
+const profileSchema = z.object({
+  userId: uuid,
+  username: z.string().trim().min(3).max(24).regex(/^[A-Za-z0-9_-]+$/),
+  status: z.enum(["pending", "approved", "rejected", "suspended"]),
+});
+
+function value(formData: FormData, key: string) {
+  const item = formData.get(key);
+  return typeof item === "string" ? item : "";
+}
+
+function refreshAdmin() {
+  revalidatePath("/admin");
+  revalidatePath("/dashboard");
+}
+
+export async function updateMember(formData: FormData) {
+  const parsed = profileSchema.safeParse({
+    userId: value(formData, "userId"),
+    username: value(formData, "username"),
+    status: value(formData, "status"),
+  });
+  if (!parsed.success) throw new Error("Invalid member details");
+
+  const { user, admin } = await requireMainAdmin("member.update");
+  const { data: before, error: beforeError } = await admin
+    .from("profiles")
+    .select("username,status")
+    .eq("id", parsed.data.userId)
+    .single();
+  if (beforeError || !before) throw new Error("Member profile was not found");
+  if (parsed.data.status !== "approved") {
+    const { data: role, error: roleError } = await admin
+      .from("admin_roles")
+      .select("role")
+      .eq("user_id", parsed.data.userId)
+      .maybeSingle();
+    if (roleError) throw new Error("Could not verify the member's Council role");
+    if (role?.role === "main_admin") {
+      throw new Error("A main administrator must remain approved");
+    }
   }
 
-  const supabase = await createServerSupabase();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) throw new Error("Authentication required");
+  const { error } = await admin
+    .from("profiles")
+    .update({ username: parsed.data.username, status: parsed.data.status })
+    .eq("id", parsed.data.userId);
+  if (error) throw new Error("Could not update member profile");
 
-  const { data: role, error: roleError } = await supabase
-    .from("admin_roles")
-    .select("role")
-    .eq("user_id", user.id)
-    .maybeSingle();
-  if (roleError) throw new Error("Could not verify Council permissions");
-  if (role?.role !== "main_admin") throw new Error("Main Administrator permission required");
-
-  const ip = requestHeaders.get("x-real-ip") ?? requestHeaders.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
-  const key = rateLimitKey(`membership-review:${user.id}:${ip}`);
-  const { data: allowed, error: rateError } = await supabase.rpc("consume_rate_limit", {
-    p_key: key,
-    p_limit: 30,
-    p_window_seconds: 3600,
+  await writeAdminAudit(admin, user.id, "member.updated", parsed.data.userId, {
+    old_username: before.username,
+    username: parsed.data.username,
+    old_status: before.status,
+    status: parsed.data.status,
   });
-  if (rateError) throw new Error("Could not verify Council action rate limit");
-  if (allowed !== true) throw new Error("Too many Council actions. Try again later.");
+  refreshAdmin();
+}
 
-  const admin = createAdminSupabase();
-  const { error } = await admin.from("profiles").update({ status }).eq("id", userId).eq("status", "pending");
-  if (error) throw new Error("Could not update membership status");
-  revalidatePath("/admin");
+export async function updateAdminRole(formData: FormData) {
+  const userId = uuid.safeParse(value(formData, "userId"));
+  const role = z.enum(["player", "moderator", "main_admin"]).safeParse(value(formData, "role"));
+  if (!userId.success || !role.success) throw new Error("Invalid role assignment");
+
+  const { user, admin } = await requireMainAdmin("role.update");
+  const { error } = await admin.rpc("admin_set_role", {
+    p_actor_id: user.id,
+    p_target_id: userId.data,
+    p_role: role.data === "player" ? null : role.data,
+  });
+  if (error) {
+    console.error("Role update failed", error.message);
+    throw new Error("Could not update the member role. Check the Council migration and last-admin rule.");
+  }
+  refreshAdmin();
+}
+
+const seasonDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+
+function parseSeasonDate(value: string) {
+  const date = new Date(`${value}T00:00:00.000Z`);
+  if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== value) {
+    throw new Error("Enter a valid season date");
+  }
+  return date;
+}
+
+function seasonDates(startDate: string, endDate: string) {
+  const startsAt = parseSeasonDate(startDate);
+  const endsAt = parseSeasonDate(endDate);
+  if (
+    endsAt.getTime() - startsAt.getTime() !== 14 * 24 * 60 * 60 * 1000
+  ) {
+    throw new Error("A season must run for exactly 14 days");
+  }
+  return { starts_at: startsAt.toISOString(), ends_at: endsAt.toISOString() };
+}
+
+export async function createSeason(formData: FormData) {
+  const name = z.string().trim().min(1).max(80).safeParse(value(formData, "name"));
+  const startDate = seasonDate.safeParse(value(formData, "startDate"));
+  if (!name.success || !startDate.success) throw new Error("Invalid season details");
+
+  const { user, admin } = await requireMainAdmin("season.create");
+  const startsAt = parseSeasonDate(startDate.data);
+  const dates = {
+    starts_at: startsAt.toISOString(),
+    ends_at: new Date(startsAt.getTime() + 14 * 24 * 60 * 60 * 1000).toISOString(),
+  };
+  const { data, error } = await admin
+    .from("seasons")
+    .insert({ name: name.data, ...dates })
+    .select("id")
+    .single();
+  if (error || !data) throw new Error("Could not create season. Archive the current season first.");
+
+  await writeAdminAudit(admin, user.id, "season.created", data.id, {
+    name: name.data,
+    starts_at: dates.starts_at,
+    ends_at: dates.ends_at,
+  });
+  refreshAdmin();
+}
+
+export async function updateSeason(formData: FormData) {
+  const seasonId = uuid.safeParse(value(formData, "seasonId"));
+  const name = z.string().trim().min(1).max(80).safeParse(value(formData, "name"));
+  const startDate = seasonDate.safeParse(value(formData, "startDate"));
+  const endDate = seasonDate.safeParse(value(formData, "endDate"));
+  if (!seasonId.success || !name.success || !startDate.success || !endDate.success) {
+    throw new Error("Invalid season details");
+  }
+  const dates = seasonDates(startDate.data, endDate.data);
+  const { user, admin } = await requireMainAdmin("season.update");
+  const { data: updated, error } = await admin
+    .from("seasons")
+    .update({ name: name.data, ...dates })
+    .eq("id", seasonId.data)
+    .is("archived_at", null)
+    .select("id")
+    .single();
+  if (error || !updated) throw new Error("Could not update the season");
+  await writeAdminAudit(admin, user.id, "season.updated", updated.id, {
+    name: name.data,
+    starts_at: dates.starts_at,
+    ends_at: dates.ends_at,
+  });
+  refreshAdmin();
+}
+
+export async function archiveSeason(formData: FormData) {
+  const seasonId = uuid.safeParse(value(formData, "seasonId"));
+  if (!seasonId.success) throw new Error("Invalid season");
+  const { user, admin } = await requireMainAdmin("season.archive");
+  const { data: season, error: seasonError } = await admin
+    .from("seasons")
+    .select("id,name,ends_at")
+    .eq("id", seasonId.data)
+    .is("archived_at", null)
+    .single();
+  if (seasonError || !season) throw new Error("Open season was not found");
+  if (new Date(season.ends_at).getTime() > Date.now()) {
+    throw new Error("A season cannot be archived before its scheduled end");
+  }
+  const { data, error } = await admin
+    .from("seasons")
+    .update({ archived_at: new Date().toISOString() })
+    .eq("id", seasonId.data)
+    .is("archived_at", null)
+    .select("id,name")
+    .single();
+  if (error || !data) throw new Error("Could not archive the season");
+  await writeAdminAudit(admin, user.id, "season.archived", data.id, { name: data.name });
+  refreshAdmin();
+}
+
+const teamSchema = z.object({
+  name: z.string().trim().min(1).max(50),
+  emblem: z.string().trim().min(1).max(8),
+  description: z.string().trim().max(500),
+});
+
+export async function createTeam(formData: FormData) {
+  const parsed = teamSchema.safeParse({
+    name: value(formData, "name"),
+    emblem: value(formData, "emblem"),
+    description: value(formData, "description"),
+  });
+  if (!parsed.success) throw new Error("Invalid team details");
+  const { user, admin } = await requireMainAdmin("team.create");
+  const { data: season, error: seasonError } = await admin
+    .from("seasons")
+    .select("id")
+    .is("archived_at", null)
+    .maybeSingle();
+  if (seasonError || !season) throw new Error("Create an open season before adding teams");
+  const { data, error } = await admin
+    .from("teams")
+    .insert({ ...parsed.data, season_id: season.id })
+    .select("id")
+    .single();
+  if (error || !data) throw new Error("Could not create the team");
+  await writeAdminAudit(admin, user.id, "team.created", data.id, {
+    name: parsed.data.name,
+    season_id: season.id,
+  });
+  refreshAdmin();
+}
+
+export async function updateTeam(formData: FormData) {
+  const teamId = uuid.safeParse(value(formData, "teamId"));
+  const captainValue = value(formData, "captainId");
+  const captainId = captainValue ? uuid.safeParse(captainValue) : null;
+  const parsed = teamSchema.safeParse({
+    name: value(formData, "name"),
+    emblem: value(formData, "emblem"),
+    description: value(formData, "description"),
+  });
+  if (!teamId.success || !parsed.success || (captainId && !captainId.success)) {
+    throw new Error("Invalid team details");
+  }
+
+  const { user, admin } = await requireMainAdmin("team.update");
+  const { data: existingTeam, error: teamError } = await admin
+    .from("teams")
+    .select("season_id")
+    .eq("id", teamId.data)
+    .single();
+  if (teamError || !existingTeam) throw new Error("Team was not found");
+  const { data: openSeason, error: seasonError } = await admin
+    .from("seasons")
+    .select("id")
+    .eq("id", existingTeam.season_id)
+    .is("archived_at", null)
+    .maybeSingle();
+  if (seasonError || !openSeason) {
+    throw new Error("Only teams in the open season can be edited");
+  }
+  const selectedCaptain = captainId?.success ? captainId.data : null;
+  if (selectedCaptain) {
+    const { data: membership, error: membershipError } = await admin
+      .from("team_members")
+      .select("user_id")
+      .eq("team_id", teamId.data)
+      .eq("user_id", selectedCaptain)
+      .maybeSingle();
+    if (membershipError || !membership) {
+      throw new Error("The team captain must be assigned to this team");
+    }
+  }
+
+  const { error } = await admin
+    .from("teams")
+    .update({ ...parsed.data, captain_id: selectedCaptain })
+    .eq("id", teamId.data);
+  if (error) throw new Error("Could not update the team");
+  await writeAdminAudit(admin, user.id, "team.updated", teamId.data, {
+    name: parsed.data.name,
+    captain_id: selectedCaptain,
+  });
+  refreshAdmin();
+}
+
+export async function assignMemberToTeam(formData: FormData) {
+  const userId = uuid.safeParse(value(formData, "userId"));
+  const teamValue = value(formData, "teamId");
+  const teamId = teamValue ? uuid.safeParse(teamValue) : null;
+  if (!userId.success || (teamId && !teamId.success)) throw new Error("Invalid team assignment");
+  const { user, admin } = await requireMainAdmin("team.assign");
+  const { error } = await admin.rpc("admin_assign_member_to_team", {
+    p_actor_id: user.id,
+    p_user_id: userId.data,
+    p_team_id: teamId?.success ? teamId.data : null,
+  });
+  if (error) {
+    console.error("Team assignment failed", error.message);
+    throw new Error("Could not update team assignment. Check that the season is open.");
+  }
+  refreshAdmin();
+}
+
+const announcementSchema = z.object({
+  title: z.string().trim().min(1).max(120),
+  body: z.string().trim().min(1).max(5000),
+  published: z.enum(["draft", "published"]),
+});
+
+export async function saveAnnouncement(formData: FormData) {
+  const announcementIdValue = value(formData, "announcementId");
+  const announcementId = announcementIdValue ? uuid.safeParse(announcementIdValue) : null;
+  const parsed = announcementSchema.safeParse({
+    title: value(formData, "title"),
+    body: value(formData, "body"),
+    published: value(formData, "published"),
+  });
+  if ((announcementId && !announcementId.success) || !parsed.success) {
+    throw new Error("Invalid announcement details");
+  }
+
+  const { user, admin } = await requireMainAdmin("announcement.save");
+  const payload = {
+    title: parsed.data.title,
+    body: parsed.data.body,
+    published_at: parsed.data.published === "published" ? new Date().toISOString() : null,
+    created_by: user.id,
+  };
+  if (announcementId?.success) {
+    const { data: updated, error } = await admin
+      .from("announcements")
+      .update({
+        title: payload.title,
+        body: payload.body,
+        published_at: payload.published_at,
+      })
+      .eq("id", announcementId.data)
+      .select("id")
+      .single();
+    if (error || !updated) throw new Error("Could not update the announcement");
+    await writeAdminAudit(admin, user.id, "announcement.updated", updated.id, {
+      title: payload.title,
+      published: parsed.data.published,
+    });
+  } else {
+    const { data, error } = await admin
+      .from("announcements")
+      .insert(payload)
+      .select("id")
+      .single();
+    if (error || !data) throw new Error("Could not create the announcement");
+    await writeAdminAudit(admin, user.id, "announcement.created", data.id, {
+      title: payload.title,
+      published: parsed.data.published,
+    });
+  }
+  refreshAdmin();
 }
