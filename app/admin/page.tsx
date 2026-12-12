@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { signOut } from "@/app/actions";
+import { SmashAdminUploadForm } from "@/components/smash/admin-upload-form";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 import {
@@ -135,7 +136,7 @@ export default async function AdminPage({
       ? await admin
           .from("smash_entries")
           .select(
-            "id,user_id,media_url,media_type,caption,is_visible,created_at,profiles:user_id(username)",
+            "id,uploaded_by,media_url,media_type,caption,is_visible,created_at",
           )
           .eq("season_id", openSeason.id)
           .order("created_at", { ascending: true })
@@ -365,15 +366,17 @@ export default async function AdminPage({
         <>
           <section className="panel">
             <div className="admin-section-heading">
-              <div><h2>Smash or Pass participants</h2><p className="muted">Hide an entry to close it to judging and comments. Hiding never deletes the verdicts already cast.</p></div>
+              <div><h2>Curate the gallery</h2><p className="muted">Upload the photos and videos members will see and vote on. Hide a card to close it to voting; existing votes are retained.</p></div>
               <span className="admin-count">{smashEntries?.length ?? 0} entries · {openSeason?.name ?? "no open season"}</span>
             </div>
             {!openSeason ? (
-              <div className="empty">Open a season before Smash or Pass entries can be moderated.</div>
-            ) : smashEntries?.length ? (
-              <div className="admin-table-wrap">
+              <div className="empty">Open a season before publishing Smash or Pass media.</div>
+            ) : (
+              <>
+                <SmashAdminUploadForm seasonId={openSeason.id} userId={user.id} />
+                {smashEntries?.length ? <div className="admin-table-wrap">
                 <table className="table admin-table">
-                  <thead><tr><th>Participant</th><th>Media</th><th>Caption</th><th>Verdicts</th><th>Visibility</th></tr></thead>
+                  <thead><tr><th>Uploaded by</th><th>Media</th><th>Caption</th><th>Verdicts</th><th>Visibility</th></tr></thead>
                   <tbody>
                     {smashEntries.map((entry) => {
                       const stat = smashStats.get(entry.id) ?? { smash: 0, pass: 0 };
@@ -381,14 +384,14 @@ export default async function AdminPage({
                       const percent = total ? Math.round((stat.smash / total) * 100) : 0;
                       return (
                         <tr key={entry.id}>
-                          <td><span className="member-username">{embeddedUsername(entry.profiles)}</span><small className="member-status">{new Date(entry.created_at).toLocaleDateString()}</small></td>
+                          <td><span className="member-username">{membersById.get(entry.uploaded_by)?.username ?? "Council"}</span><small className="member-status">{new Date(entry.created_at).toLocaleDateString()}</small></td>
                           <td>
                             <a href={entry.media_url} rel="noreferrer" target="_blank">
                               {entry.media_type === "video" ? (
                                 <video className="leader-thumb" playsInline preload="metadata" src={entry.media_url} />
                               ) : (
                                 // eslint-disable-next-line @next/next/no-img-element
-                                <img alt={`Entry from ${embeddedUsername(entry.profiles)}`} className="leader-thumb" src={entry.media_url} />
+                                <img alt="Smash or Pass gallery media" className="leader-thumb" src={entry.media_url} />
                               )}
                             </a>
                             <small className="member-status">{entry.media_type}</small>
@@ -408,8 +411,9 @@ export default async function AdminPage({
                     })}
                   </tbody>
                 </table>
-              </div>
-            ) : <div className="empty">No Smash or Pass entries this season.</div>}
+                </div> : <div className="empty">No cards have been published this season.</div>}
+              </>
+            )}
           </section>
 
           <section className="panel">
@@ -426,7 +430,7 @@ export default async function AdminPage({
                       <tr key={comment.id}>
                         <td>{new Date(comment.created_at).toLocaleString()}</td>
                         <td>{embeddedUsername(comment.profiles) !== "Member" ? embeddedUsername(comment.profiles) : membersById.get(comment.author_id)?.username ?? "Member"}</td>
-                        <td>{smashEntryById.get(comment.entry_id) ? embeddedUsername(smashEntryById.get(comment.entry_id)?.profiles) : "Member"}</td>
+                        <td>{smashEntryById.has(comment.entry_id) ? "Chamber gallery" : "Archived entry"}</td>
                         <td>{comment.body}</td>
                         <td>
                           <form action={deleteSmashComment}>

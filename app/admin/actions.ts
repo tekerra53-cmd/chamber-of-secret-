@@ -343,6 +343,95 @@ export async function saveAnnouncement(formData: FormData) {
   refreshAdmin();
 }
 
+const smashUploadSchema = z.object({
+  path: z.string().min(1).max(500),
+  mediaType: z.enum(["photo", "video"]),
+  caption: z.string().trim().max(240),
+});
+
+export async function publishSmashEntry(input: {
+  path: string;
+  mediaType: "photo" | "video";
+  caption: string;
+}) {
+  const parsed = smashUploadSchema.safeParse(input);
+  if (!parsed.success) throw new Error("Choose a valid photo or video to publish");
+
+  const { user, admin } = await requireMainAdmin("smash.entry.create");
+  const { data: season, error: seasonError } = await admin
+    .from("seasons")
+    .select("id")
+    .is("archived_at", null)
+    .maybeSingle();
+  if (seasonError) throw new Error("Could not load the open season");
+  if (!season) throw new Error("Open a season before publishing Smash or Pass media");
+
+  const folder = `${user.id}/${season.id}`;
+  const prefix = `${folder}/`;
+  if (!parsed.data.path.startsWith(prefix)) throw new Error("Invalid media upload path");
+  const fileName = parsed.data.path.slice(prefix.length);
+  const extension = fileName.slice(fileName.lastIndexOf(".")).toLowerCase();
+  const photoExtensions = [".jpg", ".jpeg", ".png", ".webp", ".avif", ".gif"];
+  const videoExtensions = [".mp4", ".webm", ".mov", ".m4v"];
+  const allowedExtensions = parsed.data.mediaType === "photo" ? photoExtensions : videoExtensions;
+  if (
+    !uuid.safeParse(fileName.slice(0, -extension.length)).success ||
+    !allowedExtensions.includes(extension)
+  ) {
+    throw new Error("The uploaded file type is not supported");
+  }
+
+  const { data: objects, error: storageError } = await admin.storage
+    .from("smash-media")
+    .list(folder, { limit: 10, search: fileName });
+  if (storageError || !objects?.some((object) => object.name === fileName)) {
+    throw new Error("The uploaded media could not be found");
+  }
+
+  const mediaUrl = admin.storage.from("smash-media").getPublicUrl(parsed.data.path).data.publicUrl;
+  const { data: entry, error: insertError } = await admin
+    .from("smash_entries")
+    .insert({
+      season_id: season.id,
+      uploaded_by: user.id,
+      media_url: mediaUrl,
+      media_type: parsed.data.mediaType,
+      caption: parsed.data.caption,
+    })
+    .select("id")
+    .single();
+  if (insertError || !entry) {
+    console.error("Smash media publish failed", insertError?.message);
+    const { error: cleanupError } = await admin.storage
+      .from("smash-media")
+      .remove([parsed.data.path]);
+    if (cleanupError) console.error("Could not clean up unpublished Smash media", cleanupError.message);
+    throw new Error("Could not publish the Smash or Pass media");
+  }
+
+  try {
+    await writeAdminAudit(admin, user.id, "smash.entry.created", entry.id, {
+      season_id: season.id,
+      media_type: parsed.data.mediaType,
+    });
+  } catch (caught) {
+    const { error: rollbackError } = await admin
+      .from("smash_entries")
+      .delete()
+      .eq("id", entry.id);
+    if (rollbackError) console.error("Could not roll back unpublished Smash entry", rollbackError.message);
+    const { error: cleanupError } = await admin.storage
+      .from("smash-media")
+      .remove([parsed.data.path]);
+    if (cleanupError) console.error("Could not clean up unpublished Smash media", cleanupError.message);
+    throw caught;
+  }
+
+  revalidatePath("/admin");
+  revalidatePath("/games/smash-or-pass");
+  revalidatePath("/leaderboard");
+}
+
 export async function setSmashEntryVisibility(formData: FormData) {
   const entryId = uuid.safeParse(value(formData, "entryId"));
   const visible = z.enum(["true", "false"]).safeParse(value(formData, "visible"));
@@ -354,7 +443,7 @@ export async function setSmashEntryVisibility(formData: FormData) {
     .from("smash_entries")
     .update({ is_visible: nextVisible })
     .eq("id", entryId.data)
-    .select("id,user_id,media_type")
+    .select("id,uploaded_by,media_type")
     .single();
   if (error || !entry) throw new Error("Could not update the Smash or Pass entry");
 
@@ -363,7 +452,7 @@ export async function setSmashEntryVisibility(formData: FormData) {
     user.id,
     nextVisible ? "smash.entry.restored" : "smash.entry.hidden",
     entry.id,
-    { participant_id: entry.user_id, media_type: entry.media_type },
+    { uploaded_by: entry.uploaded_by, media_type: entry.media_type },
   );
   refreshAdmin();
 }

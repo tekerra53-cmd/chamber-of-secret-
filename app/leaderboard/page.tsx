@@ -32,7 +32,7 @@ export default async function LeaderboardPage() {
       ) : !ranked.length ? (
         <section className="panel centered">
           <h2>The arena is empty</h2>
-          <p className="muted">No one has entered Smash or Pass this round.</p>
+          <p className="muted">The Council has not added any media this round.</p>
           <Link className="button" href="/games/smash-or-pass">Enter the arena</Link>
         </section>
       ) : (
@@ -49,12 +49,12 @@ export default async function LeaderboardPage() {
                   </video>
                 ) : (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img alt={`Entry from ${champion.username}`} src={champion.media_url} />
+                  <img alt="Current Smash or Pass champion" src={champion.media_url} />
                 )}
               </div>
               <div>
                 <div className="eyebrow">♛ Current champion</div>
-                <h2 className="champion-title">{champion.username}</h2>
+                <h2 className="champion-title">{champion.caption || "The Chamber’s choice"}</h2>
                 <p className="muted">
                   {champion.smashPercent}% smash · {champion.smashCount} smash ·{" "}
                   {champion.passCount} pass · {champion.totalVotes} verdicts
@@ -80,13 +80,13 @@ export default async function LeaderboardPage() {
                   ) : (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
-                      alt={`Entry from ${entry.username}`}
+                      alt={`Smash or Pass pick ${index + 1}`}
                       className="leader-thumb"
                       src={entry.media_url}
                     />
                   )}
                   <div>
-                    <h3 className="leader-name">{entry.username}</h3>
+                    <h3 className="leader-name">{entry.caption || `Chamber pick ${index + 1}`}</h3>
                     <div className="leader-sub">
                       {entry.totalVotes
                         ? `${entry.smashCount} smash · ${entry.passCount} pass`

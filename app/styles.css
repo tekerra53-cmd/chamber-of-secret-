@@ -138,6 +138,35 @@ h1,h2,h3,.brand{font-family:Cinzel,Georgia,serif}
 .game-option-card h2{margin:18px 0 6px;font-size:15px}
 .game-option-card p{margin:0;color:var(--ash);font-size:11px;line-height:1.6}
 .game-option-action{margin-top:auto;padding-top:18px;color:var(--gold);font-size:10px;font-weight:700}
+.smash-round-bar{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:16px 18px;margin-bottom:20px;border:1px solid var(--line);background:linear-gradient(110deg,rgba(139,0,0,.14),transparent 65%),var(--panel)}
+.smash-round-bar p{margin:6px 0 0;color:var(--bone);font-size:12px}
+.smash-round-actions{display:flex;gap:8px;flex-wrap:wrap}
+.smash-voting-section{margin-top:24px}
+.smash-voting-heading{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;margin-bottom:16px}
+.smash-voting-heading h2{font:24px Cinzel,Georgia,serif;margin:7px 0 4px}
+.smash-voting-heading p{margin:0}
+.smash-voting-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,310px),1fr));gap:18px}
+.smash-vote-card{overflow:hidden;border:1px solid var(--line);border-radius:5px;background:linear-gradient(145deg,rgba(255,255,255,.025),transparent 45%),var(--panel);box-shadow:0 12px 32px rgba(0,0,0,.28)}
+.smash-vote-card.champion{border-color:var(--antique-gold)}
+.smash-vote-image{position:relative;aspect-ratio:4/5;overflow:hidden;background:#050505}
+.smash-vote-media{display:block;width:100%;height:100%;object-fit:cover}
+.smash-vote-index{position:absolute;left:12px;top:12px;padding:6px 8px;background:rgba(8,8,8,.78);border:1px solid rgba(255,255,255,.14);color:var(--bone);font-size:8px;letter-spacing:1.5px}
+.smash-vote-image .smash-chip{position:absolute;right:12px;top:12px;background:rgba(8,8,8,.82)}
+.smash-vote-body{padding:16px 17px 18px}
+.smash-vote-title{margin:0;color:var(--bone);font:16px Cinzel,Georgia,serif}
+.smash-vote-body .smash-caption{margin-top:0}
+.smash-verdict-status{margin:8px 0 0;color:var(--ash);font-size:9px;text-align:center}
+.smash-admin-upload{display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,1fr);gap:16px;padding:16px;margin-bottom:18px;border:1px solid var(--line);background:#0d0d0d}
+.smash-admin-upload-copy h3{margin:8px 0 5px;font:16px Cinzel,Georgia,serif}
+.smash-admin-upload-copy p{margin:0}
+.smash-admin-upload-controls{display:grid;gap:10px;align-content:start}
+.smash-admin-upload-controls label{display:grid;gap:6px;color:var(--ash);font-size:9px;text-transform:uppercase;letter-spacing:.7px}
+.smash-admin-upload-controls input:not([type=file]){min-width:0;min-height:38px;padding:8px 10px;border:1px solid var(--line);border-radius:2px;background:#0b0b0b;color:var(--bone);font-size:11px;text-transform:none;letter-spacing:normal}
+.smash-file-picker{position:relative;min-height:42px;place-items:center;padding:10px;border:1px dashed #694343;color:var(--bone)!important;cursor:pointer}
+.smash-file-picker input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.smash-upload-preview{grid-column:1/-1;max-width:320px;aspect-ratio:4/5;overflow:hidden;border:1px solid var(--line);background:#050505}
+.smash-upload-preview img,.smash-upload-preview video{display:block;width:100%;height:100%;object-fit:cover}
+.smash-admin-upload>.form-success,.smash-admin-upload>.smash-error{grid-column:1/-1;margin:0}
 .chamber-header{min-height:72px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:26px}
 .member-nav{display:flex;align-items:center;gap:22px;font-size:11px;flex-wrap:wrap}
 .member-nav a{color:var(--ash)}
@@ -168,8 +197,8 @@ h1,h2,h3,.brand{font-family:Cinzel,Georgia,serif}
 .vote-pass:hover:not(:disabled){border-color:#513030;color:#d69a94}
 .vote-smash:disabled,.vote-pass:disabled{opacity:.55;cursor:not-allowed}
 .vote-small{min-height:34px;padding:0 12px;font-size:9px;letter-spacing:1.8px}
-.vote-small.smash-selected{border-color:var(--antique-gold);color:var(--bone)}
-.vote-small.pass-selected{border-color:var(--antique-gold)}
+.vote-smash.smash-selected{border-color:var(--antique-gold);color:var(--bone)}
+.vote-pass.pass-selected{border-color:var(--antique-gold)}
 .smash-progress{text-align:center;color:var(--ash);font-size:9px;letter-spacing:2px;text-transform:uppercase;margin:16px 0 4px}
 .smash-error{font-size:11px;padding:10px;margin-top:14px;border:1px solid #703030;background:#201111;color:#efaaaa}
 .smash-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(265px,1fr));gap:12px}
@@ -213,4 +242,5 @@ h1,h2,h3,.brand{font-family:Cinzel,Georgia,serif}
 .champion-banner .smash-thumb{border:1px solid var(--line)}
 .champion-title{font-family:Cinzel,Georgia,serif;font-size:clamp(24px,4vw,34px);margin:10px 0 6px;color:var(--bone)}
 @media(max-width:620px){.champion-banner{grid-template-columns:1fr}.leader-row{grid-template-columns:42px 56px minmax(0,1fr) auto;gap:10px;padding:10px}.leader-thumb{width:56px;height:56px}.leader-rank{font-size:16px}.leader-percent{font-size:15px}.member-nav{gap:14px}.smash-entry-meta{flex-direction:column}.smash-entry-meta .smash-thumb{width:100%}}
+@media(max-width:620px){.smash-round-bar,.smash-voting-heading{align-items:flex-start;flex-direction:column}.smash-admin-upload{grid-template-columns:1fr}.smash-upload-preview{grid-column:auto;width:100%}}
 @media(prefers-reduced-motion:reduce){.smash-card{animation:none}.vote-smash,.vote-pass{transition:none}}
