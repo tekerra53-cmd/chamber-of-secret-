@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireMainAdmin, writeAdminAudit } from "@/lib/admin";
+import { parseNigeriaDateTime } from "@/lib/nigeria-time";
 
 const uuid = z.string().uuid();
 const profileSchema = z.object({
@@ -84,20 +85,12 @@ export async function updateAdminRole(formData: FormData) {
 }
 
 const seasonDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
-const utcDateTime = z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/);
+const nigeriaDateTime = z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/);
 
 function parseSeasonDate(value: string) {
   const date = new Date(`${value}T00:00:00.000Z`);
   if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== value) {
     throw new Error("Enter a valid season date");
-  }
-  return date;
-}
-
-function parseUtcDateTime(value: string) {
-  const date = new Date(`${value}:00.000Z`);
-  if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 16) !== value) {
-    throw new Error("Enter a valid UTC date and time");
   }
   return date;
 }
@@ -116,16 +109,16 @@ function seasonDates(startDate: string, endDate: string) {
 export async function createSeason(formData: FormData) {
   const name = z.string().trim().min(1).max(80).safeParse(value(formData, "name"));
   const startDate = seasonDate.safeParse(value(formData, "startDate"));
-  const votingOpensAt = utcDateTime.safeParse(value(formData, "votingOpensAt"));
-  const votingClosesAt = utcDateTime.safeParse(value(formData, "votingClosesAt"));
+  const votingOpensAt = nigeriaDateTime.safeParse(value(formData, "votingOpensAt"));
+  const votingClosesAt = nigeriaDateTime.safeParse(value(formData, "votingClosesAt"));
   if (!name.success || !startDate.success || !votingOpensAt.success || !votingClosesAt.success) {
     throw new Error("Invalid season or voting schedule");
   }
 
   const { user, admin } = await requireMainAdmin("season.create");
   const startsAt = parseSeasonDate(startDate.data);
-  const opensAt = parseUtcDateTime(votingOpensAt.data);
-  const closesAt = parseUtcDateTime(votingClosesAt.data);
+  const opensAt = parseNigeriaDateTime(votingOpensAt.data);
+  const closesAt = parseNigeriaDateTime(votingClosesAt.data);
   if (closesAt.getTime() <= opensAt.getTime()) {
     throw new Error("Voting must close after it opens");
   }
@@ -180,13 +173,13 @@ export async function updateSeason(formData: FormData) {
 
 export async function updateSmashVotingSchedule(formData: FormData) {
   const seasonId = uuid.safeParse(value(formData, "seasonId"));
-  const votingOpensAt = utcDateTime.safeParse(value(formData, "votingOpensAt"));
-  const votingClosesAt = utcDateTime.safeParse(value(formData, "votingClosesAt"));
+  const votingOpensAt = nigeriaDateTime.safeParse(value(formData, "votingOpensAt"));
+  const votingClosesAt = nigeriaDateTime.safeParse(value(formData, "votingClosesAt"));
   if (!seasonId.success || !votingOpensAt.success || !votingClosesAt.success) {
     throw new Error("Invalid voting schedule");
   }
-  const opensAt = parseUtcDateTime(votingOpensAt.data);
-  const closesAt = parseUtcDateTime(votingClosesAt.data);
+  const opensAt = parseNigeriaDateTime(votingOpensAt.data);
+  const closesAt = parseNigeriaDateTime(votingClosesAt.data);
   if (closesAt.getTime() <= opensAt.getTime()) {
     throw new Error("Voting must close after it opens");
   }

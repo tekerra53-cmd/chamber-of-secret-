@@ -4,6 +4,7 @@ import { signOut } from "@/app/actions";
 import { SmashAdminUploadForm } from "@/components/smash/admin-upload-form";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
+import { formatNigeriaDateTimeInput } from "@/lib/nigeria-time";
 import {
   archiveSeason,
   assignMemberToTeam,
@@ -29,10 +30,6 @@ function isAdminTab(value: string | undefined): value is AdminTab {
 
 function dateInput(value: string) {
   return new Date(value).toISOString().slice(0, 10);
-}
-
-function dateTimeInput(value: string) {
-  return new Date(value).toISOString().slice(0, 16);
 }
 
 function embeddedUsername(value: unknown): string {
@@ -319,8 +316,8 @@ export default async function AdminPage({
               <form action={createSeason} className="admin-form-row">
                 <label>Season name<input name="name" placeholder="Season II" maxLength={80} required /></label>
                 <label>Start date<input name="startDate" type="date" required /></label>
-                <label>Voting opens (UTC)<input name="votingOpensAt" type="datetime-local" required /></label>
-                <label>Voting closes (UTC)<input name="votingClosesAt" type="datetime-local" required /></label>
+                <label>Voting opens (WAT)<input name="votingOpensAt" type="datetime-local" required /></label>
+                <label>Voting closes (WAT)<input name="votingClosesAt" type="datetime-local" required /></label>
                 <button className="button">Create 14-day season</button>
               </form>
             )}
@@ -385,8 +382,8 @@ export default async function AdminPage({
               <div>
                 <h2>Voting schedule</h2>
                 <p className="muted">
-                  Set when members can vote. Times use UTC; once the poll closes, its results and
-                  gallery are locked.
+                  Set when members can vote using Nigerian time (WAT, UTC+1). Once the poll closes,
+                  its results and gallery are locked.
                 </p>
               </div>
               {openSeason && <span className="admin-count">{openSeason.name}</span>}
@@ -395,20 +392,20 @@ export default async function AdminPage({
               <form action={updateSmashVotingSchedule} className="admin-form-row">
                 <input type="hidden" name="seasonId" value={openSeason.id} />
                 <label>
-                  Voting opens (UTC)
+                  Voting opens (WAT)
                   <input
                     name="votingOpensAt"
                     type="datetime-local"
-                    defaultValue={dateTimeInput(openSeason.voting_opens_at)}
+                    defaultValue={formatNigeriaDateTimeInput(openSeason.voting_opens_at)}
                     required
                   />
                 </label>
                 <label>
-                  Voting closes (UTC)
+                  Voting closes (WAT)
                   <input
                     name="votingClosesAt"
                     type="datetime-local"
-                    defaultValue={dateTimeInput(openSeason.voting_closes_at)}
+                    defaultValue={formatNigeriaDateTimeInput(openSeason.voting_closes_at)}
                     required
                   />
                 </label>

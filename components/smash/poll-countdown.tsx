@@ -23,11 +23,11 @@ function countdown(milliseconds: number) {
   return days ? `${days}d ${clock}` : clock;
 }
 
-function utcDate(value: string) {
+function nigeriaDate(value: string) {
   return new Intl.DateTimeFormat("en-GB", {
     dateStyle: "medium",
     timeStyle: "short",
-    timeZone: "UTC",
+    timeZone: "Africa/Lagos",
   }).format(new Date(value));
 }
 
@@ -80,7 +80,7 @@ export function PollCountdown({
         {phase !== "closed" && <span>{countdown(remaining)}</span>}
       </div>
       <p>
-        Opens {utcDate(opensAt)} UTC · closes {utcDate(closesAt)} UTC
+        Opens {nigeriaDate(opensAt)} WAT · closes {nigeriaDate(closesAt)} WAT
       </p>
       {phase === "closed" && (
         <p className="poll-result-note">
