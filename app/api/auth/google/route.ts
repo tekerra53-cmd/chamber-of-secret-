@@ -3,7 +3,6 @@ import { createServerSupabase } from "@/lib/supabase/server";
 
 export async function GET(request: NextRequest) {
   const callbackUrl = new URL("/auth/callback", request.nextUrl.origin);
-  callbackUrl.searchParams.set("next", "/choose-username");
 
   const supabase = await createServerSupabase();
   const { data, error } = await supabase.auth.signInWithOAuth({
