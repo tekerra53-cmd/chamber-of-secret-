@@ -84,11 +84,20 @@ export async function updateAdminRole(formData: FormData) {
 }
 
 const seasonDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+const utcDateTime = z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/);
 
 function parseSeasonDate(value: string) {
   const date = new Date(`${value}T00:00:00.000Z`);
   if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== value) {
     throw new Error("Enter a valid season date");
+  }
+  return date;
+}
+
+function parseUtcDateTime(value: string) {
+  const date = new Date(`${value}:00.000Z`);
+  if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 16) !== value) {
+    throw new Error("Enter a valid UTC date and time");
   }
   return date;
 }
@@ -107,13 +116,24 @@ function seasonDates(startDate: string, endDate: string) {
 export async function createSeason(formData: FormData) {
   const name = z.string().trim().min(1).max(80).safeParse(value(formData, "name"));
   const startDate = seasonDate.safeParse(value(formData, "startDate"));
-  if (!name.success || !startDate.success) throw new Error("Invalid season details");
+  const votingOpensAt = utcDateTime.safeParse(value(formData, "votingOpensAt"));
+  const votingClosesAt = utcDateTime.safeParse(value(formData, "votingClosesAt"));
+  if (!name.success || !startDate.success || !votingOpensAt.success || !votingClosesAt.success) {
+    throw new Error("Invalid season or voting schedule");
+  }
 
   const { user, admin } = await requireMainAdmin("season.create");
   const startsAt = parseSeasonDate(startDate.data);
+  const opensAt = parseUtcDateTime(votingOpensAt.data);
+  const closesAt = parseUtcDateTime(votingClosesAt.data);
+  if (closesAt.getTime() <= opensAt.getTime()) {
+    throw new Error("Voting must close after it opens");
+  }
   const dates = {
     starts_at: startsAt.toISOString(),
     ends_at: new Date(startsAt.getTime() + 14 * 24 * 60 * 60 * 1000).toISOString(),
+    voting_opens_at: opensAt.toISOString(),
+    voting_closes_at: closesAt.toISOString(),
   };
   const { data, error } = await admin
     .from("seasons")
@@ -126,6 +146,8 @@ export async function createSeason(formData: FormData) {
     name: name.data,
     starts_at: dates.starts_at,
     ends_at: dates.ends_at,
+    voting_opens_at: dates.voting_opens_at,
+    voting_closes_at: dates.voting_closes_at,
   });
   refreshAdmin();
 }
@@ -156,19 +178,58 @@ export async function updateSeason(formData: FormData) {
   refreshAdmin();
 }
 
+export async function updateSmashVotingSchedule(formData: FormData) {
+  const seasonId = uuid.safeParse(value(formData, "seasonId"));
+  const votingOpensAt = utcDateTime.safeParse(value(formData, "votingOpensAt"));
+  const votingClosesAt = utcDateTime.safeParse(value(formData, "votingClosesAt"));
+  if (!seasonId.success || !votingOpensAt.success || !votingClosesAt.success) {
+    throw new Error("Invalid voting schedule");
+  }
+  const opensAt = parseUtcDateTime(votingOpensAt.data);
+  const closesAt = parseUtcDateTime(votingClosesAt.data);
+  if (closesAt.getTime() <= opensAt.getTime()) {
+    throw new Error("Voting must close after it opens");
+  }
+
+  const { user, admin } = await requireMainAdmin("smash.poll.schedule");
+  const { data: updated, error } = await admin
+    .from("seasons")
+    .update({
+      voting_opens_at: opensAt.toISOString(),
+      voting_closes_at: closesAt.toISOString(),
+    })
+    .eq("id", seasonId.data)
+    .is("archived_at", null)
+    .gt("voting_closes_at", new Date().toISOString())
+    .select("id")
+    .maybeSingle();
+  if (error || !updated) {
+    throw new Error("Could not update the voting schedule. A closed poll cannot be reopened.");
+  }
+
+  await writeAdminAudit(admin, user.id, "smash.poll.scheduled", updated.id, {
+    voting_opens_at: opensAt.toISOString(),
+    voting_closes_at: closesAt.toISOString(),
+  });
+  refreshAdmin();
+}
+
 export async function archiveSeason(formData: FormData) {
   const seasonId = uuid.safeParse(value(formData, "seasonId"));
   if (!seasonId.success) throw new Error("Invalid season");
   const { user, admin } = await requireMainAdmin("season.archive");
   const { data: season, error: seasonError } = await admin
     .from("seasons")
-    .select("id,name,ends_at")
+    .select("id,name,ends_at,voting_closes_at")
     .eq("id", seasonId.data)
     .is("archived_at", null)
     .single();
   if (seasonError || !season) throw new Error("Open season was not found");
-  if (new Date(season.ends_at).getTime() > Date.now()) {
-    throw new Error("A season cannot be archived before its scheduled end");
+  if (
+    new Date(season.ends_at).getTime() > Date.now() ||
+    new Date(season.voting_closes_at).getTime() > Date.now()
+  ) {
+    throw new Error("A season cannot be archived before both the season and poll have ended");
   }
   const { data, error } = await admin
     .from("seasons")
@@ -360,11 +421,14 @@ export async function publishSmashEntry(input: {
   const { user, admin } = await requireMainAdmin("smash.entry.create");
   const { data: season, error: seasonError } = await admin
     .from("seasons")
-    .select("id")
+    .select("id,voting_closes_at")
     .is("archived_at", null)
     .maybeSingle();
   if (seasonError) throw new Error("Could not load the open season");
   if (!season) throw new Error("Open a season before publishing Smash or Pass media");
+  if (new Date(season.voting_closes_at).getTime() <= Date.now()) {
+    throw new Error("The poll has closed; gallery entries can no longer be changed");
+  }
 
   const folder = `${user.id}/${season.id}`;
   const prefix = `${folder}/`;
@@ -438,6 +502,23 @@ export async function setSmashEntryVisibility(formData: FormData) {
   if (!entryId.success || !visible.success) throw new Error("Invalid Smash or Pass entry");
 
   const { user, admin } = await requireMainAdmin("smash.entry.visibility");
+  const { data: existingEntry, error: existingEntryError } = await admin
+    .from("smash_entries")
+    .select("id,season_id")
+    .eq("id", entryId.data)
+    .single();
+  if (existingEntryError || !existingEntry) {
+    throw new Error("Could not find the Smash or Pass entry");
+  }
+  const { data: season, error: seasonError } = await admin
+    .from("seasons")
+    .select("voting_closes_at")
+    .eq("id", existingEntry.season_id)
+    .single();
+  if (seasonError || !season) throw new Error("Could not load the Smash or Pass poll");
+  if (new Date(season.voting_closes_at).getTime() <= Date.now()) {
+    throw new Error("The poll has closed; gallery entries can no longer be changed");
+  }
   const nextVisible = visible.data === "true";
   const { data: entry, error } = await admin
     .from("smash_entries")

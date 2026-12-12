@@ -15,6 +15,7 @@ import {
   updateAdminRole,
   updateMember,
   updateSeason,
+  updateSmashVotingSchedule,
   updateTeam,
 } from "./actions";
 
@@ -28,6 +29,10 @@ function isAdminTab(value: string | undefined): value is AdminTab {
 
 function dateInput(value: string) {
   return new Date(value).toISOString().slice(0, 10);
+}
+
+function dateTimeInput(value: string) {
+  return new Date(value).toISOString().slice(0, 16);
 }
 
 function embeddedUsername(value: unknown): string {
@@ -97,6 +102,12 @@ export default async function AdminPage({
   if (rolesError) throw new Error("Could not load administrator roles");
   if (seasonsError) throw new Error("Could not load seasons");
   const openSeason = seasons?.find((season) => season.archived_at === null) ?? null;
+  const pollClosed = Boolean(
+    openSeason && new Date(openSeason.voting_closes_at).getTime() <= Date.now(),
+  );
+  const seasonEnded = Boolean(
+    openSeason && new Date(openSeason.ends_at).getTime() <= Date.now(),
+  );
 
   const [{ data: teams, error: teamsError }, { data: assignments, error: assignmentsError }] =
     activeTab === "teams" && openSeason
@@ -294,7 +305,10 @@ export default async function AdminPage({
                   <button className="button-secondary">Save dates</button>
                 </form>
                 <p className="muted">Open season · {new Date(openSeason.starts_at).toLocaleDateString()} – {new Date(openSeason.ends_at).toLocaleDateString()}</p>
-                {new Date(openSeason.ends_at).getTime() <= Date.now() && (
+                {seasonEnded && !pollClosed && (
+                  <p className="muted">Wait for the poll to close before archiving this season.</p>
+                )}
+                {seasonEnded && pollClosed && (
                   <form action={archiveSeason}>
                     <input type="hidden" name="seasonId" value={openSeason.id} />
                     <button className="button-secondary">Archive ended season</button>
@@ -305,6 +319,8 @@ export default async function AdminPage({
               <form action={createSeason} className="admin-form-row">
                 <label>Season name<input name="name" placeholder="Season II" maxLength={80} required /></label>
                 <label>Start date<input name="startDate" type="date" required /></label>
+                <label>Voting opens (UTC)<input name="votingOpensAt" type="datetime-local" required /></label>
+                <label>Voting closes (UTC)<input name="votingClosesAt" type="datetime-local" required /></label>
                 <button className="button">Create 14-day season</button>
               </form>
             )}
@@ -366,6 +382,47 @@ export default async function AdminPage({
         <>
           <section className="panel">
             <div className="admin-section-heading">
+              <div>
+                <h2>Voting schedule</h2>
+                <p className="muted">
+                  Set when members can vote. Times use UTC; once the poll closes, its results and
+                  gallery are locked.
+                </p>
+              </div>
+              {openSeason && <span className="admin-count">{openSeason.name}</span>}
+            </div>
+            {openSeason && !pollClosed ? (
+              <form action={updateSmashVotingSchedule} className="admin-form-row">
+                <input type="hidden" name="seasonId" value={openSeason.id} />
+                <label>
+                  Voting opens (UTC)
+                  <input
+                    name="votingOpensAt"
+                    type="datetime-local"
+                    defaultValue={dateTimeInput(openSeason.voting_opens_at)}
+                    required
+                  />
+                </label>
+                <label>
+                  Voting closes (UTC)
+                  <input
+                    name="votingClosesAt"
+                    type="datetime-local"
+                    defaultValue={dateTimeInput(openSeason.voting_closes_at)}
+                    required
+                  />
+                </label>
+                <button className="button-secondary">Save poll schedule</button>
+              </form>
+            ) : openSeason ? (
+              <div className="empty">The poll is closed. Its schedule and final results are locked.</div>
+            ) : (
+              <div className="empty">Create a season before scheduling a poll.</div>
+            )}
+          </section>
+
+          <section className="panel">
+            <div className="admin-section-heading">
               <div><h2>Curate the gallery</h2><p className="muted">Upload the photos and videos members will see and vote on. Hide a card to close it to voting; existing votes are retained.</p></div>
               <span className="admin-count">{smashEntries?.length ?? 0} entries · {openSeason?.name ?? "no open season"}</span>
             </div>
@@ -373,7 +430,11 @@ export default async function AdminPage({
               <div className="empty">Open a season before publishing Smash or Pass media.</div>
             ) : (
               <>
-                <SmashAdminUploadForm seasonId={openSeason.id} userId={user.id} />
+                {pollClosed ? (
+                  <div className="empty">The poll is closed; the gallery can no longer be changed.</div>
+                ) : (
+                  <SmashAdminUploadForm seasonId={openSeason.id} userId={user.id} />
+                )}
                 {smashEntries?.length ? <div className="admin-table-wrap">
                 <table className="table admin-table">
                   <thead><tr><th>Uploaded by</th><th>Media</th><th>Caption</th><th>Verdicts</th><th>Visibility</th></tr></thead>
@@ -400,11 +461,13 @@ export default async function AdminPage({
                           <td>{total ? `${percent}% smash (${stat.smash} / ${stat.pass})` : "No verdicts"}</td>
                           <td>
                             <span className={entry.is_visible ? "status announcement-published" : "status-rejected"}>{entry.is_visible ? "Visible" : "Hidden"}</span>
-                            <form action={setSmashEntryVisibility} className="assign-form">
-                              <input type="hidden" name="entryId" value={entry.id} />
-                              <input type="hidden" name="visible" value={entry.is_visible ? "false" : "true"} />
-                              <button className="button-secondary">{entry.is_visible ? "Hide entry" : "Restore entry"}</button>
-                            </form>
+                            {!pollClosed && (
+                              <form action={setSmashEntryVisibility} className="assign-form">
+                                <input type="hidden" name="entryId" value={entry.id} />
+                                <input type="hidden" name="visible" value={entry.is_visible ? "false" : "true"} />
+                                <button className="button-secondary">{entry.is_visible ? "Hide entry" : "Restore entry"}</button>
+                              </form>
+                            )}
                           </td>
                         </tr>
                       );

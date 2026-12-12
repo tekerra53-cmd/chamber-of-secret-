@@ -1,8 +1,14 @@
 import Link from "next/link";
 import { MemberHeader } from "@/components/member-header";
+import { PollCountdown } from "@/components/smash/poll-countdown";
 import { VoteButtons } from "@/components/smash/vote-buttons";
 import { loadMemberPage } from "@/lib/member";
-import { compareSmashEntries, fetchSmashRound, type SmashEntry } from "@/lib/smash";
+import {
+  compareSmashEntries,
+  fetchSmashRound,
+  type SmashEntry,
+  type SmashFeedback,
+} from "@/lib/smash";
 
 export const dynamic = "force-dynamic";
 
@@ -48,9 +54,26 @@ function Stats({ entry, isChampion }: { entry: SmashEntry; isChampion: boolean }
   );
 }
 
+function FeedbackFeed({ feedback }: { feedback: SmashFeedback[] }) {
+  if (!feedback.length) return null;
+
+  return (
+    <section className="smash-feedback-feed" aria-label="Anonymous voter feedback">
+      <h3>Anonymous feedback</h3>
+      {feedback.map((item, index) => (
+        <article className="smash-feedback-item" key={`${index}-${item.choice}`}>
+          <span className={`smash-feedback-choice ${item.choice}`}>{item.choice}</span>
+          <p>{item.text}</p>
+        </article>
+      ))}
+      <p className="smash-feedback-footnote">Showing the latest 10 notes. Names are never shown.</p>
+    </section>
+  );
+}
+
 export default async function SmashOrPassPage() {
-  const { supabase, user, profile, isAdmin } = await loadMemberPage();
-  const round = await fetchSmashRound(supabase, user.id);
+  const { supabase, profile, isAdmin } = await loadMemberPage();
+  const round = await fetchSmashRound(supabase);
   const entries = [...round.entries]
     .filter((entry) => entry.is_visible)
     .sort(compareSmashEntries);
@@ -62,7 +85,7 @@ export default async function SmashOrPassPage() {
         avatarId={profile.avatar_id}
         eyebrow={`The Arena · ${round.season?.name ?? "Between seasons"}`}
         isAdmin={isAdmin}
-        subtitle="Browse the Chamber’s featured photos and videos. Cast one verdict on each card."
+        subtitle="Vote Smash or Pass on as many contestants as you like. You get one active vote per contestant and can change it until the poll closes."
         title="Smash or Pass"
         username={profile.username}
       />
@@ -73,6 +96,19 @@ export default async function SmashOrPassPage() {
             <span className="eyebrow">Current round</span>
             <p>{round.season.name} · ends {new Date(round.season.ends_at).toLocaleDateString()}</p>
           </div>
+          <PollCountdown
+            closesAt={round.season.voting_closes_at}
+            initialPhase={
+              round.pollStatus === "closed"
+                ? "closed"
+                : round.pollStatus === "open"
+                  ? "open"
+                  : "scheduled"
+            }
+            opensAt={round.season.voting_opens_at}
+            serverNow={round.serverNow}
+            winnerCount={round.winnerIds.length}
+          />
           <div className="smash-round-actions">
             <Link className="button-secondary" href="/leaderboard">View leaderboard</Link>
             {isAdmin && (
@@ -93,8 +129,18 @@ export default async function SmashOrPassPage() {
           <div className="smash-voting-heading">
             <div>
               <div className="eyebrow">The Chamber’s gallery</div>
-              <h2>Choose your verdict</h2>
-              <p className="muted">Each card features an image or video curated by the Council.</p>
+              <h2>
+                {round.pollStatus === "closed"
+                  ? "Final results"
+                  : round.pollStatus === "scheduled"
+                    ? "The poll is coming"
+                    : "Choose your verdict"}
+              </h2>
+              <p className="muted">
+                {round.pollStatus === "closed"
+                  ? "The poll is closed. Winners are based on the most Smash votes."
+                  : "Each card is a separate contestant, so you can Smash some and Pass others. You can vote only once per contestant."}
+              </p>
             </div>
             <span className="admin-count">{entries.length} featured {entries.length === 1 ? "card" : "cards"}</span>
           </div>
@@ -102,7 +148,10 @@ export default async function SmashOrPassPage() {
           {entries.length ? (
             <div className="smash-voting-grid">
               {entries.map((entry, index) => {
-                const isChampion = entry.id === round.leaderId;
+                const isChampion =
+                  round.pollStatus === "closed"
+                    ? round.winnerIds.includes(entry.id)
+                    : entry.id === round.leaderId;
                 return (
                   <article
                     className={`smash-vote-card${isChampion ? " champion" : ""}`}
@@ -111,7 +160,11 @@ export default async function SmashOrPassPage() {
                     <div className="smash-vote-image">
                       <Media entry={entry} />
                       <span className="smash-vote-index">CHAMBER PICK {index + 1}</span>
-                      {isChampion && <span className="smash-chip chip-champion">♛ Leading</span>}
+                      {isChampion && (
+                        <span className="smash-chip chip-champion">
+                          ♛ {round.pollStatus === "closed" ? "Winner" : "Leading"}
+                        </span>
+                      )}
                     </div>
                     <div className="smash-vote-body">
                       {entry.caption ? (
@@ -120,7 +173,14 @@ export default async function SmashOrPassPage() {
                         <h3 className="smash-vote-title">The Chamber’s choice</h3>
                       )}
                       <Stats entry={entry} isChampion={isChampion} />
-                      <VoteButtons entryId={entry.id} myVote={entry.myVote} />
+                      {round.pollStatus === "open" && (
+                        <VoteButtons
+                          entryId={entry.id}
+                          myFeedback={entry.myFeedback}
+                          myVote={entry.myVote}
+                        />
+                      )}
+                      <FeedbackFeed feedback={entry.feedback} />
                     </div>
                   </article>
                 );

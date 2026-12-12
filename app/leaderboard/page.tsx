@@ -1,17 +1,21 @@
 import Link from "next/link";
 import { MemberHeader } from "@/components/member-header";
+import { PollCountdown } from "@/components/smash/poll-countdown";
 import { loadMemberPage } from "@/lib/member";
 import { compareSmashEntries, fetchSmashRound } from "@/lib/smash";
 
 export const dynamic = "force-dynamic";
 
 export default async function LeaderboardPage() {
-  const { supabase, user, profile, isAdmin } = await loadMemberPage();
-  const round = await fetchSmashRound(supabase, user.id);
+  const { supabase, profile, isAdmin } = await loadMemberPage();
+  const round = await fetchSmashRound(supabase);
   const ranked = [...round.entries]
     .filter((entry) => entry.is_visible)
     .sort(compareSmashEntries);
-  const champion = ranked.find((entry) => entry.id === round.leaderId) ?? null;
+  const champions =
+    round.pollStatus === "closed"
+      ? ranked.filter((entry) => round.winnerIds.includes(entry.id))
+      : ranked.filter((entry) => entry.id === round.leaderId);
 
   return (
     <main className="dashboard game-texture">
@@ -20,10 +24,26 @@ export default async function LeaderboardPage() {
         avatarId={profile.avatar_id}
         eyebrow={`The Arena · ${round.season?.name ?? "Between seasons"}`}
         isAdmin={isAdmin}
-        subtitle="Ranked by the Chamber's smash percentage. Antique gold marks the crown."
+        subtitle="Ranked by Smash votes. Entries tied for the most Smash votes share the final crown."
         title="Leaderboard"
         username={profile.username}
       />
+
+      {round.season && (
+        <PollCountdown
+          closesAt={round.season.voting_closes_at}
+          initialPhase={
+            round.pollStatus === "closed"
+              ? "closed"
+              : round.pollStatus === "open"
+                ? "open"
+                : "scheduled"
+          }
+          opensAt={round.season.voting_opens_at}
+          serverNow={round.serverNow}
+          winnerCount={round.winnerIds.length}
+        />
+      )}
 
       {!round.season ? (
         <section className="panel centered">
@@ -41,8 +61,12 @@ export default async function LeaderboardPage() {
           <p className="muted">
             {round.season.name} · ends {new Date(round.season.ends_at).toLocaleDateString()}
           </p>
-          {champion && (
-            <section className="champion-banner" aria-label="Current champion">
+          {champions.map((champion) => (
+            <section
+              className="champion-banner"
+              aria-label={round.pollStatus === "closed" ? "Smash poll winner" : "Current Smash leader"}
+              key={champion.id}
+            >
               <div className="smash-thumb">
                 {champion.media_type === "video" ? (
                   <video controls playsInline preload="metadata" src={champion.media_url}>
@@ -54,7 +78,11 @@ export default async function LeaderboardPage() {
                 )}
               </div>
               <div>
-                <div className="eyebrow">♛ Current champion</div>
+                <div className="eyebrow">
+                  ♛ {round.pollStatus === "closed"
+                    ? champions.length === 1 ? "Winner" : "Joint winner"
+                    : "Current leader"}
+                </div>
                 <h2 className="champion-title">{champion.caption || "The Chamber’s choice"}</h2>
                 <p className="muted">
                   {champion.smashPercent}% smash · {champion.smashCount} smash ·{" "}
@@ -63,11 +91,14 @@ export default async function LeaderboardPage() {
                 <Link className="button" href="/games/smash-or-pass">Judge the round</Link>
               </div>
             </section>
-          )}
+          ))}
 
           <section className="leaderboard-list" aria-label="Smash or Pass standings">
             {ranked.map((entry, index) => {
-              const isChampion = entry.id === round.leaderId;
+              const isChampion =
+                round.pollStatus === "closed"
+                  ? round.winnerIds.includes(entry.id)
+                  : entry.id === round.leaderId;
               return (
                 <article className={`leader-row${isChampion ? " champion" : ""}`} key={entry.id}>
                   <div className="leader-rank">{isChampion ? "♛" : index + 1}</div>
