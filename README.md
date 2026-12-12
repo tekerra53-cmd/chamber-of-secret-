@@ -11,7 +11,7 @@ Next.js + Supabase foundation for the private gaming community. The application 
 
 1. Copy `.env.example` to `.env.local`.
 2. Set `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, and `RATE_LIMIT_SECRET` in `.env.local`. Generate a secret with `node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"`. Never expose the service-role key or rate-limit secret to the browser or commit them. Without these values the application directs auth flows to a setup page.
-3. If the foundation migration has not been applied yet, run `supabase/migrations/20261209200000_foundation.sql` once. Then run `supabase/migrations/20261210011500_admin_console.sql`, `supabase/migrations/20261212160000_username_onboarding.sql`, and `supabase/migrations/20261212170000_smash_or_pass.sql` once each, in that order, in the same project. Use the Supabase Dashboard SQL Editor; do not rerun the original migration against an existing installation. The Smash or Pass migration also creates the public `smash-media` storage bucket for participant photos and videos.
+3. If the foundation migration has not been applied yet, run `supabase/migrations/20261209200000_foundation.sql` once. Then run `supabase/migrations/20261210011500_admin_console.sql`, `supabase/migrations/20261212160000_username_onboarding.sql`, `supabase/migrations/20261212170000_smash_or_pass.sql`, `supabase/migrations/20261212180000_smash_admin_curation.sql`, and `supabase/migrations/20261212190000_profile_avatars.sql` once each, in that order, in the same project. Use the Supabase Dashboard SQL Editor; do not rerun the original migration against an existing installation. The Smash or Pass migrations create the public `smash-media` storage bucket for curated photos and videos.
 4. Configure Google OAuth in Supabase and Google Cloud as described in [Google sign-in](#google-sign-in).
 5. Sign in with Google using the email for your admin account and choose a public username. If it is an existing Supabase account, verify Google is linked to that same user before continuing. Then grant that account its administrator role in the Supabase SQL editor:
 
@@ -39,6 +39,7 @@ Next.js + Supabase foundation for the private gaming community. The application 
 - Keep the rate-limit table bounded with scheduled cleanup of expired rows. For example, schedule `delete from public.rate_limits where reset_at < now() - interval '1 day'` with Supabase Cron.
 - Google OAuth, MFA for administrators, database backups, and monitoring must also be configured before production.
 - The main-admin console includes searchable member moderation, role assignment with last-admin protection, fixed teams and 14-day season administration, announcements, and an append-only audit history. Administrative changes require main-admin verification server-side and are rate-limited.
+- Member profiles show their account details and one of ten built-in illustrated avatars. Avatar choices are validated and saved to the signed-in member's profile by a database function.
 - The database migration is a foundation, not a finished competitive platform. Server-authoritative scoring, game rooms, automated season rollover, and fine-grained moderator scopes remain future implementation work.
 
 ## Google sign-in

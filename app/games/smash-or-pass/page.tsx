@@ -59,6 +59,7 @@ export default async function SmashOrPassPage() {
     <main className="dashboard game-texture">
       <MemberHeader
         active="game"
+        avatarId={profile.avatar_id}
         eyebrow={`The Arena · ${round.season?.name ?? "Between seasons"}`}
         isAdmin={isAdmin}
         subtitle="Browse the Chamber’s featured photos and videos. Cast one verdict on each card."

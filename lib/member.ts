@@ -10,7 +10,7 @@ export async function loadMemberPage() {
 
   const { data: profile, error: profileError } = await supabase
     .from("profiles")
-    .select("username,status,username_set")
+    .select("username,status,username_set,avatar_id")
     .eq("id", user.id)
     .single();
   if (profileError || !profile) throw new Error("Could not load your account profile");

@@ -17,6 +17,7 @@ export default async function LeaderboardPage() {
     <main className="dashboard game-texture">
       <MemberHeader
         active="leaderboard"
+        avatarId={profile.avatar_id}
         eyebrow={`The Arena · ${round.season?.name ?? "Between seasons"}`}
         isAdmin={isAdmin}
         subtitle="Ranked by the Chamber's smash percentage. Antique gold marks the crown."

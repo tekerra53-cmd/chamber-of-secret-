@@ -1,11 +1,15 @@
 import Link from "next/link";
+import { ResponsiveNav } from "@/components/responsive-nav";
 
 export default function Home() {
   return (
     <main className="landing">
       <header className="landing-header">
         <Link className="brand" href="/">♛ <span>CHAMBER<br />OF SECRETS</span></Link>
-        <nav><Link href="/login">Sign in</Link><Link className="button button-outline" href="/register">Join the Chamber</Link></nav>
+        <ResponsiveNav className="landing-nav" id="landing-navigation" label="Main navigation">
+          <Link href="/login">Sign in</Link>
+          <Link className="button button-outline" href="/register">Join the Chamber</Link>
+        </ResponsiveNav>
       </header>
       <section className="landing-hero">
         <div className="eyebrow">A private competitive society</div>

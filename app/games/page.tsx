@@ -46,6 +46,7 @@ export default async function GamesPage() {
     <main className="dashboard game-texture">
       <MemberHeader
         active="games"
+        avatarId={profile.avatar_id}
         eyebrow="The Chamber · Game vault"
         isAdmin={isAdmin}
         subtitle="Choose your trial. Smash or Pass is open now; more games are on their way."

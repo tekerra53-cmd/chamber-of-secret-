@@ -490,7 +490,7 @@ export default async function AdminPage({
         </section>
       )}
 
-      <footer className="admin-footer"><Link href="/dashboard">Return to The Chamber</Link><span>·</span><span>{profileById.get(user.id)?.username ?? user.email}</span></footer>
+      <footer className="admin-footer"><Link href="/dashboard">Return to The Chamber</Link><span>·</span><Link href="/profile">Your profile</Link><span>·</span><span>{profileById.get(user.id)?.username ?? user.email}</span></footer>
     </main>
   );
 }

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { signOut } from "@/app/actions";
+import { MemberHeader } from "@/components/member-header";
 import { createServerSupabase } from "@/lib/supabase/server";
 
 export default async function DashboardPage() {
@@ -9,7 +9,7 @@ export default async function DashboardPage() {
   if (!user) redirect("/login");
   const { data: profile, error: profileError } = await supabase
     .from("profiles")
-    .select("username,status,username_set")
+    .select("username,status,username_set,avatar_id")
     .eq("id", user.id)
     .single();
   if (profileError || !profile) throw new Error("Could not load your account profile");
@@ -29,8 +29,16 @@ export default async function DashboardPage() {
     .limit(5);
   if (announcementsError) throw new Error("Could not load announcements");
 
-  return <main className="dashboard">
-    <header className="dash-header"><div><div className="eyebrow">Season one · The Chamber</div><h1>Welcome, {profile.username}</h1><p className="muted">Every soul has a secret. Every secret has a price.</p></div><div className="dashboard-actions"><Link className="button-secondary" href="/games">Games</Link><Link className="button-secondary" href="/leaderboard">Leaderboard</Link><Link className="button-secondary" href="/games/smash-or-pass">Smash or Pass</Link>{role?.role === "main_admin" && <a className="button-secondary" href="/admin">Open Council</a>}<form action={signOut}><button className="button-secondary">Sign out</button></form></div></header>
+  return <main className="dashboard game-texture">
+    <MemberHeader
+      active="chamber"
+      avatarId={profile.avatar_id}
+      eyebrow="Season one · The Chamber"
+      isAdmin={role?.role === "main_admin"}
+      subtitle="Every soul has a secret. Every secret has a price."
+      title={`Welcome, ${profile.username}`}
+      username={profile.username}
+    />
     <section className="cards"><div className="stat-card"><small>Season points</small><strong>0</strong></div><div className="stat-card"><small>Individual rank</small><strong>Unranked</strong></div><div className="stat-card"><small>Team</small><strong>Unassigned</strong></div></section>
     <section className="panel"><h2>Latest announcements</h2>{announcements?.length ? <div className="dashboard-announcements">{announcements.map((announcement) => <article key={announcement.id}><div className="announcement-date">{announcement.published_at ? new Date(announcement.published_at).toLocaleDateString() : ""}</div><h3>{announcement.title}</h3><p>{announcement.body}</p></article>)}</div> : <div className="empty">No announcements at this time.</div>}</section>
     <section className="panel"><div className="admin-section-heading"><div><h2>Smash or Pass</h2><p className="muted">Enter this round, judge the other souls in the Chamber, and follow the crown on the leaderboard.</p></div><Link className="button" href="/games/smash-or-pass">Smash or Pass</Link></div></section>
