@@ -1,0 +1,110 @@
+import Link from "next/link";
+import { MemberHeader } from "@/components/member-header";
+import { loadMemberPage } from "@/lib/member";
+import { compareSmashEntries, fetchSmashRound } from "@/lib/smash";
+
+export const dynamic = "force-dynamic";
+
+export default async function LeaderboardPage() {
+  const { supabase, user, profile, isAdmin } = await loadMemberPage();
+  const round = await fetchSmashRound(supabase, user.id);
+  const ranked = [...round.entries]
+    .filter((entry) => entry.is_visible)
+    .sort(compareSmashEntries);
+  const champion = ranked.find((entry) => entry.id === round.leaderId) ?? null;
+
+  return (
+    <main className="dashboard game-texture">
+      <MemberHeader
+        active="leaderboard"
+        eyebrow={`The Arena · ${round.season?.name ?? "Between seasons"}`}
+        isAdmin={isAdmin}
+        subtitle="Ranked by the Chamber's smash percentage. Antique gold marks the crown."
+        title="Leaderboard"
+        username={profile.username}
+      />
+
+      {!round.season ? (
+        <section className="panel centered">
+          <h2>Between rounds</h2>
+          <p className="muted">The leaderboard appears when the next season opens.</p>
+        </section>
+      ) : !ranked.length ? (
+        <section className="panel centered">
+          <h2>The arena is empty</h2>
+          <p className="muted">No one has entered Smash or Pass this round.</p>
+          <Link className="button" href="/games/smash-or-pass">Enter the arena</Link>
+        </section>
+      ) : (
+        <>
+          <p className="muted">
+            {round.season.name} · ends {new Date(round.season.ends_at).toLocaleDateString()}
+          </p>
+          {champion && (
+            <section className="champion-banner" aria-label="Current champion">
+              <div className="smash-thumb">
+                {champion.media_type === "video" ? (
+                  <video controls playsInline preload="metadata" src={champion.media_url}>
+                    Your browser does not support video.
+                  </video>
+                ) : (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img alt={`Entry from ${champion.username}`} src={champion.media_url} />
+                )}
+              </div>
+              <div>
+                <div className="eyebrow">♛ Current champion</div>
+                <h2 className="champion-title">{champion.username}</h2>
+                <p className="muted">
+                  {champion.smashPercent}% smash · {champion.smashCount} smash ·{" "}
+                  {champion.passCount} pass · {champion.totalVotes} verdicts
+                </p>
+                <Link className="button" href="/games/smash-or-pass">Judge the round</Link>
+              </div>
+            </section>
+          )}
+
+          <section className="leaderboard-list" aria-label="Smash or Pass standings">
+            {ranked.map((entry, index) => {
+              const isChampion = entry.id === round.leaderId;
+              return (
+                <article className={`leader-row${isChampion ? " champion" : ""}`} key={entry.id}>
+                  <div className="leader-rank">{isChampion ? "♛" : index + 1}</div>
+                  {entry.media_type === "video" ? (
+                    <video
+                      className="leader-thumb"
+                      playsInline
+                      preload="metadata"
+                      src={entry.media_url}
+                    />
+                  ) : (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      alt={`Entry from ${entry.username}`}
+                      className="leader-thumb"
+                      src={entry.media_url}
+                    />
+                  )}
+                  <div>
+                    <h3 className="leader-name">{entry.username}</h3>
+                    <div className="leader-sub">
+                      {entry.totalVotes
+                        ? `${entry.smashCount} smash · ${entry.passCount} pass`
+                        : "Awaiting verdicts"}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="leader-percent">
+                      {entry.totalVotes ? `${entry.smashPercent}%` : "—"}
+                    </div>
+                    <div className="leader-counts">{entry.totalVotes} verdicts</div>
+                  </div>
+                </article>
+              );
+            })}
+          </section>
+        </>
+      )}
+    </main>
+  );
+}

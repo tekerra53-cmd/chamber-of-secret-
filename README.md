@@ -11,9 +11,9 @@ Next.js + Supabase foundation for the private gaming community. The application 
 
 1. Copy `.env.example` to `.env.local`.
 2. Set `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, and `RATE_LIMIT_SECRET` in `.env.local`. Generate a secret with `node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"`. Never expose the service-role key or rate-limit secret to the browser or commit them. Without these values the application directs auth flows to a setup page.
-3. If the foundation migration has not been applied yet, run `supabase/migrations/20261209200000_foundation.sql` once. Then run `supabase/migrations/20261210011500_admin_console.sql` once in the same project. Use the Supabase Dashboard SQL Editor; do not rerun the original migration against an existing installation.
+3. If the foundation migration has not been applied yet, run `supabase/migrations/20261209200000_foundation.sql` once. Then run `supabase/migrations/20261210011500_admin_console.sql`, `supabase/migrations/20261212160000_username_onboarding.sql`, and `supabase/migrations/20261212170000_smash_or_pass.sql` once each, in that order, in the same project. Use the Supabase Dashboard SQL Editor; do not rerun the original migration against an existing installation. The Smash or Pass migration also creates the public `smash-media` storage bucket for participant photos and videos.
 4. Configure Google OAuth in Supabase and Google Cloud as described in [Google sign-in](#google-sign-in).
-5. Sign in with Google using the email for your admin account. If it is an existing Supabase account, verify Google is linked to that same user before continuing. Then promote the account in the Supabase SQL editor:
+5. Sign in with Google using the email for your admin account and choose a public username. If it is an existing Supabase account, verify Google is linked to that same user before continuing. Then grant that account its administrator role in the Supabase SQL editor:
 
    ```sql
    insert into public.admin_roles (user_id, role)
@@ -21,13 +21,6 @@ Next.js + Supabase foundation for the private gaming community. The application 
    from auth.users
    where lower(email) = lower('YOUR_SIGNUP_EMAIL')
    on conflict (user_id) do update set role = excluded.role;
-
-   update public.profiles
-   set status = 'approved'
-   where id = (
-     select id from auth.users
-     where lower(email) = lower('YOUR_SIGNUP_EMAIL')
-   );
    ```
 
 6. Install and run:
@@ -39,9 +32,9 @@ Next.js + Supabase foundation for the private gaming community. The application 
 
 ## Security notes
 
-- Sign-in is handled by Supabase Google OAuth. Google verifies the email address; new profiles are still created as `pending` and require Council approval.
-- New profiles are created by a database trigger in `pending` state. Client roles cannot update profiles, assign roles, or approve accounts.
-- RLS is enabled on all application tables. Council approval uses a server action that checks the authenticated user's database role before using the server-only service key.
+- Sign-in is handled by Supabase Google OAuth. New profiles are automatically enabled and must choose a unique public username before accessing the app; the internal Supabase user ID remains private.
+- New profiles are created as enabled by a database trigger. Client roles cannot update profiles or assign privileged roles.
+- RLS is enabled on all application tables. Council tools check the authenticated user's database role before using the server-only service key. Administrators can suspend accounts but do not approve new members.
 - Council actions have atomic Postgres-backed fixed-window rate limits. HMAC keys use a server-only secret; raw network addresses are not stored. Configure trusted proxy IP forwarding in production; do not trust user-controlled forwarding headers on a directly exposed server.
 - Keep the rate-limit table bounded with scheduled cleanup of expired rows. For example, schedule `delete from public.rate_limits where reset_at < now() - interval '1 day'` with Supabase Cron.
 - Google OAuth, MFA for administrators, database backups, and monitoring must also be configured before production.

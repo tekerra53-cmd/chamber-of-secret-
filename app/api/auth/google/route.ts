@@ -2,11 +2,8 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createServerSupabase } from "@/lib/supabase/server";
 
 export async function GET(request: NextRequest) {
-  const destination = request.nextUrl.searchParams.get("next") === "/pending"
-    ? "/pending"
-    : "/dashboard";
   const callbackUrl = new URL("/auth/callback", request.nextUrl.origin);
-  callbackUrl.searchParams.set("next", destination);
+  callbackUrl.searchParams.set("next", "/choose-username");
 
   const supabase = await createServerSupabase();
   const { data, error } = await supabase.auth.signInWithOAuth({
@@ -19,8 +16,7 @@ export async function GET(request: NextRequest) {
 
   if (error || !data.url) {
     console.error("Google sign-in could not start", error?.message ?? "No provider URL returned");
-    const failurePath = destination === "/pending" ? "/register?error=google" : "/login?error=google";
-    return NextResponse.redirect(new URL(failurePath, request.url));
+    return NextResponse.redirect(new URL("/login?error=google", request.url));
   }
 
   return NextResponse.redirect(data.url);

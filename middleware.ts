@@ -10,7 +10,8 @@ export async function middleware(request: NextRequest) {
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'`,
     "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data: blob:",
+    `img-src 'self' data: blob: ${supabaseOrigin}`,
+    "media-src 'self' blob: " + supabaseOrigin,
     "font-src 'self' data:",
     `connect-src 'self' ${supabaseOrigin}`,
     "object-src 'none'",
@@ -41,7 +42,7 @@ export async function middleware(request: NextRequest) {
 
     const configurationRequired = [
       "/dashboard", "/games", "/leaderboard", "/admin", "/login", "/register",
-      "/pending", "/auth/callback",
+      "/pending", "/choose-username", "/auth/callback",
     ];
     if (configurationRequired.some((route) => request.nextUrl.pathname.startsWith(route))) {
       const url = request.nextUrl.clone();

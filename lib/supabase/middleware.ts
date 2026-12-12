@@ -38,5 +38,25 @@ export async function updateSession(request: NextRequest, requestHeaders: Header
     return redirectResponse;
   }
 
+  if (user && isProtected) {
+    const { data: profile, error } = await supabase
+      .from("profiles")
+      .select("status,username_set")
+      .eq("id", user.id)
+      .maybeSingle();
+    if (error || !profile) {
+      throw new Error("Could not verify account setup");
+    }
+
+    if (profile.status !== "approved" || !profile.username_set) {
+      const url = request.nextUrl.clone();
+      url.pathname = profile.status === "approved" ? "/choose-username" : "/pending";
+      url.search = "";
+      const redirectResponse = NextResponse.redirect(url);
+      redirectResponse.headers.set("Content-Security-Policy", csp);
+      return redirectResponse;
+    }
+  }
+
   return response;
 }

@@ -8,14 +8,16 @@ import {
   assignMemberToTeam,
   createSeason,
   createTeam,
+  deleteSmashComment,
   saveAnnouncement,
+  setSmashEntryVisibility,
   updateAdminRole,
   updateMember,
   updateSeason,
   updateTeam,
 } from "./actions";
 
-const tabs = ["members", "roles", "teams", "announcements", "audit"] as const;
+const tabs = ["members", "roles", "teams", "smash", "announcements", "audit"] as const;
 type AdminTab = (typeof tabs)[number];
 type SearchParams = { tab?: string; q?: string; status?: string };
 
@@ -27,6 +29,11 @@ function dateInput(value: string) {
   return new Date(value).toISOString().slice(0, 10);
 }
 
+function embeddedUsername(value: unknown): string {
+  const profile = (Array.isArray(value) ? value[0] : value) as { username?: unknown } | null;
+  return typeof profile?.username === "string" ? profile.username : "Member";
+}
+
 export default async function AdminPage({
   searchParams,
 }: {
@@ -35,7 +42,7 @@ export default async function AdminPage({
   const params = await searchParams;
   const activeTab = isAdminTab(params.tab) ? params.tab : "members";
   const query = (params.q ?? "").trim().slice(0, 100);
-  const selectedStatus = ["pending", "approved", "rejected", "suspended"].includes(params.status ?? "")
+  const selectedStatus = ["approved", "suspended"].includes(params.status ?? "")
     ? params.status
     : "all";
 
@@ -123,6 +130,49 @@ export default async function AdminPage({
       : { data: [], error: null };
   if (auditError) throw new Error("Could not load the Council audit history");
 
+  const { data: smashEntries, error: smashEntriesError } =
+    activeTab === "smash" && openSeason
+      ? await admin
+          .from("smash_entries")
+          .select(
+            "id,user_id,media_url,media_type,caption,is_visible,created_at,profiles:user_id(username)",
+          )
+          .eq("season_id", openSeason.id)
+          .order("created_at", { ascending: true })
+      : { data: [], error: null };
+  if (smashEntriesError) {
+    throw new Error(
+      "Could not load Smash or Pass entries. Check the smash_or_pass migration has been applied.",
+    );
+  }
+  const smashEntryIds = (smashEntries ?? []).map((entry) => entry.id);
+  const [{ data: smashVotes, error: smashVotesError }, { data: smashComments, error: smashCommentsError }] =
+    activeTab === "smash" && smashEntryIds.length
+      ? await Promise.all([
+          admin.from("smash_votes").select("entry_id,choice").in("entry_id", smashEntryIds),
+          admin
+            .from("smash_comments")
+            .select("id,entry_id,author_id,body,created_at,profiles:author_id(username)")
+            .in("entry_id", smashEntryIds)
+            .order("created_at", { ascending: false })
+            .limit(200),
+        ])
+      : [
+          { data: [], error: null },
+          { data: [], error: null },
+        ];
+  if (smashVotesError || smashCommentsError) {
+    throw new Error("Could not load Smash or Pass verdicts or comments");
+  }
+  const smashStats = new Map<string, { smash: number; pass: number }>();
+  for (const vote of smashVotes ?? []) {
+    const stat = smashStats.get(vote.entry_id) ?? { smash: 0, pass: 0 };
+    if (vote.choice === "smash") stat.smash += 1;
+    else stat.pass += 1;
+    smashStats.set(vote.entry_id, stat);
+  }
+  const smashEntryById = new Map((smashEntries ?? []).map((entry) => [entry.id, entry]));
+
   const membersById = new Map(allMembers.map((member) => [member.id, member]));
   const publishedStatus = (publishedAt: string | null) => publishedAt ? "published" : "draft";
 
@@ -145,7 +195,7 @@ export default async function AdminPage({
             href={`/admin?tab=${tab}`}
             key={tab}
           >
-            {tab === "teams" ? "Teams & seasons" : tab === "audit" ? "Audit history" : tab}
+            {tab === "teams" ? "Teams & seasons" : tab === "smash" ? "Smash or Pass" : tab === "audit" ? "Audit history" : tab}
           </Link>
         ))}
       </nav>
@@ -153,7 +203,7 @@ export default async function AdminPage({
       {activeTab === "members" && (
         <section className="panel">
           <div className="admin-section-heading">
-            <div><h2>Member directory</h2><p className="muted">Search private member details and manage approval or suspension.</p></div>
+            <div><h2>Member directory</h2><p className="muted">Search members, update their public usernames, or suspend access.</p></div>
             <span className="admin-count">{members.length} shown · {allMembers.length} total</span>
           </div>
           <form className="admin-filter" action="/admin">
@@ -161,9 +211,7 @@ export default async function AdminPage({
             <input aria-label="Search members" name="q" defaultValue={query} placeholder="Search username or email" maxLength={100} />
             <select aria-label="Filter by status" name="status" defaultValue={selectedStatus}>
               <option value="all">All statuses</option>
-              <option value="pending">Pending</option>
               <option value="approved">Approved</option>
-              <option value="rejected">Rejected</option>
               <option value="suspended">Suspended</option>
             </select>
             <button className="button-secondary">Filter</button>
@@ -183,9 +231,7 @@ export default async function AdminPage({
                           <input type="hidden" name="userId" value={member.id} />
                           <input aria-label={`Username for ${member.username}`} name="username" defaultValue={member.username} minLength={3} maxLength={24} required />
                           <select aria-label={`Status for ${member.username}`} name="status" defaultValue={member.status}>
-                            <option value="pending">Pending</option>
                             <option value="approved">Approved</option>
-                            <option value="rejected">Rejected</option>
                             <option value="suspended">Suspended</option>
                           </select>
                           <button className="button-secondary">Save</button>
@@ -311,6 +357,89 @@ export default async function AdminPage({
                 })}
               </div>
             ) : openSeason ? <div className="empty">No teams in this season yet.</div> : null}
+          </section>
+        </>
+      )}
+
+      {activeTab === "smash" && (
+        <>
+          <section className="panel">
+            <div className="admin-section-heading">
+              <div><h2>Smash or Pass participants</h2><p className="muted">Hide an entry to close it to judging and comments. Hiding never deletes the verdicts already cast.</p></div>
+              <span className="admin-count">{smashEntries?.length ?? 0} entries · {openSeason?.name ?? "no open season"}</span>
+            </div>
+            {!openSeason ? (
+              <div className="empty">Open a season before Smash or Pass entries can be moderated.</div>
+            ) : smashEntries?.length ? (
+              <div className="admin-table-wrap">
+                <table className="table admin-table">
+                  <thead><tr><th>Participant</th><th>Media</th><th>Caption</th><th>Verdicts</th><th>Visibility</th></tr></thead>
+                  <tbody>
+                    {smashEntries.map((entry) => {
+                      const stat = smashStats.get(entry.id) ?? { smash: 0, pass: 0 };
+                      const total = stat.smash + stat.pass;
+                      const percent = total ? Math.round((stat.smash / total) * 100) : 0;
+                      return (
+                        <tr key={entry.id}>
+                          <td><span className="member-username">{embeddedUsername(entry.profiles)}</span><small className="member-status">{new Date(entry.created_at).toLocaleDateString()}</small></td>
+                          <td>
+                            <a href={entry.media_url} rel="noreferrer" target="_blank">
+                              {entry.media_type === "video" ? (
+                                <video className="leader-thumb" playsInline preload="metadata" src={entry.media_url} />
+                              ) : (
+                                // eslint-disable-next-line @next/next/no-img-element
+                                <img alt={`Entry from ${embeddedUsername(entry.profiles)}`} className="leader-thumb" src={entry.media_url} />
+                              )}
+                            </a>
+                            <small className="member-status">{entry.media_type}</small>
+                          </td>
+                          <td>{entry.caption || "—"}</td>
+                          <td>{total ? `${percent}% smash (${stat.smash} / ${stat.pass})` : "No verdicts"}</td>
+                          <td>
+                            <span className={entry.is_visible ? "status announcement-published" : "status-rejected"}>{entry.is_visible ? "Visible" : "Hidden"}</span>
+                            <form action={setSmashEntryVisibility} className="assign-form">
+                              <input type="hidden" name="entryId" value={entry.id} />
+                              <input type="hidden" name="visible" value={entry.is_visible ? "false" : "true"} />
+                              <button className="button-secondary">{entry.is_visible ? "Hide entry" : "Restore entry"}</button>
+                            </form>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            ) : <div className="empty">No Smash or Pass entries this season.</div>}
+          </section>
+
+          <section className="panel">
+            <div className="admin-section-heading">
+              <div><h2>Smash or Pass comments</h2><p className="muted">Latest comments across this season’s entries.</p></div>
+              <span className="admin-count">{smashComments?.length ?? 0} shown</span>
+            </div>
+            {smashComments?.length ? (
+              <div className="admin-table-wrap">
+                <table className="table admin-table">
+                  <thead><tr><th>When</th><th>Author</th><th>Participant</th><th>Comment</th><th>Action</th></tr></thead>
+                  <tbody>
+                    {smashComments.map((comment) => (
+                      <tr key={comment.id}>
+                        <td>{new Date(comment.created_at).toLocaleString()}</td>
+                        <td>{embeddedUsername(comment.profiles) !== "Member" ? embeddedUsername(comment.profiles) : membersById.get(comment.author_id)?.username ?? "Member"}</td>
+                        <td>{smashEntryById.get(comment.entry_id) ? embeddedUsername(smashEntryById.get(comment.entry_id)?.profiles) : "Member"}</td>
+                        <td>{comment.body}</td>
+                        <td>
+                          <form action={deleteSmashComment}>
+                            <input type="hidden" name="commentId" value={comment.id} />
+                            <button className="text-button">Delete</button>
+                          </form>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : <div className="empty">No Smash or Pass comments this season.</div>}
           </section>
         </>
       )}

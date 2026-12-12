@@ -3,10 +3,9 @@ import { createServerSupabase } from "@/lib/supabase/server";
 
 export async function GET(request: NextRequest) {
   const code = request.nextUrl.searchParams.get("code");
-  const nextPath = request.nextUrl.searchParams.get("next") === "/pending"
-    ? "/pending"
+  const nextPath = request.nextUrl.searchParams.get("next") === "/choose-username"
+    ? "/choose-username"
     : "/dashboard";
-  const failurePath = nextPath === "/pending" ? "/register?error=google" : "/login?error=google";
 
   if (code) {
     const supabase = await createServerSupabase();
@@ -15,5 +14,5 @@ export async function GET(request: NextRequest) {
     console.error("Authentication callback failed", error.message);
   }
 
-  return NextResponse.redirect(new URL(failurePath, request.url));
+  return NextResponse.redirect(new URL("/login?error=google", request.url));
 }

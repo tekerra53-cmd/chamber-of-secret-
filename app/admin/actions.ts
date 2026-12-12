@@ -8,7 +8,7 @@ const uuid = z.string().uuid();
 const profileSchema = z.object({
   userId: uuid,
   username: z.string().trim().min(3).max(24).regex(/^[A-Za-z0-9_-]+$/),
-  status: z.enum(["pending", "approved", "rejected", "suspended"]),
+  status: z.enum(["approved", "suspended"]),
 });
 
 function value(formData: FormData, key: string) {
@@ -19,6 +19,8 @@ function value(formData: FormData, key: string) {
 function refreshAdmin() {
   revalidatePath("/admin");
   revalidatePath("/dashboard");
+  revalidatePath("/games/smash-or-pass");
+  revalidatePath("/leaderboard");
 }
 
 export async function updateMember(formData: FormData) {
@@ -338,5 +340,52 @@ export async function saveAnnouncement(formData: FormData) {
       published: parsed.data.published,
     });
   }
+  refreshAdmin();
+}
+
+export async function setSmashEntryVisibility(formData: FormData) {
+  const entryId = uuid.safeParse(value(formData, "entryId"));
+  const visible = z.enum(["true", "false"]).safeParse(value(formData, "visible"));
+  if (!entryId.success || !visible.success) throw new Error("Invalid Smash or Pass entry");
+
+  const { user, admin } = await requireMainAdmin("smash.entry.visibility");
+  const nextVisible = visible.data === "true";
+  const { data: entry, error } = await admin
+    .from("smash_entries")
+    .update({ is_visible: nextVisible })
+    .eq("id", entryId.data)
+    .select("id,user_id,media_type")
+    .single();
+  if (error || !entry) throw new Error("Could not update the Smash or Pass entry");
+
+  await writeAdminAudit(
+    admin,
+    user.id,
+    nextVisible ? "smash.entry.restored" : "smash.entry.hidden",
+    entry.id,
+    { participant_id: entry.user_id, media_type: entry.media_type },
+  );
+  refreshAdmin();
+}
+
+export async function deleteSmashComment(formData: FormData) {
+  const commentId = uuid.safeParse(value(formData, "commentId"));
+  if (!commentId.success) throw new Error("Invalid Smash or Pass comment");
+
+  const { user, admin } = await requireMainAdmin("smash.comment.delete");
+  const { data: comment, error: commentError } = await admin
+    .from("smash_comments")
+    .select("id,entry_id,author_id")
+    .eq("id", commentId.data)
+    .single();
+  if (commentError || !comment) throw new Error("Smash or Pass comment was not found");
+
+  const { error } = await admin.from("smash_comments").delete().eq("id", comment.id);
+  if (error) throw new Error("Could not delete the Smash or Pass comment");
+
+  await writeAdminAudit(admin, user.id, "smash.comment.deleted", comment.id, {
+    entry_id: comment.entry_id,
+    author_id: comment.author_id,
+  });
   refreshAdmin();
 }

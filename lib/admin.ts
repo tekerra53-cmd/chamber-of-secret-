@@ -36,6 +36,15 @@ export async function requireMainAdmin(action: string) {
   if (role?.role !== "main_admin") {
     throw new Error("Main Administrator permission required");
   }
+  const { data: profile, error: profileError } = await supabase
+    .from("profiles")
+    .select("status,username_set")
+    .eq("id", user.id)
+    .maybeSingle();
+  if (profileError) throw new Error("Could not verify account setup");
+  if (profile?.status !== "approved" || !profile.username_set) {
+    throw new Error("Complete account setup before using Council tools");
+  }
 
   const ip =
     requestHeaders.get("x-real-ip") ??
