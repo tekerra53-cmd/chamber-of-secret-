@@ -110,14 +110,17 @@ export function compareSmashEntries(a: SmashEntry, b: SmashEntry) {
 
 export async function fetchSmashRound(
   supabase: Supabase,
+  seasonId?: string,
 ): Promise<SmashRound> {
   const now = new Date();
   const serverNow = now.toISOString();
-  const { data: season, error: seasonError } = await supabase
+  let seasonQuery = supabase
     .from("seasons")
-    .select("id,name,starts_at,ends_at,voting_opens_at,voting_closes_at")
-    .is("archived_at", null)
-    .maybeSingle();
+    .select("id,name,starts_at,ends_at,voting_opens_at,voting_closes_at");
+  seasonQuery = seasonId
+    ? seasonQuery.eq("id", seasonId)
+    : seasonQuery.is("archived_at", null);
+  const { data: season, error: seasonError } = await seasonQuery.maybeSingle();
   if (seasonError) throw new Error("Could not load the open season");
   if (!season) {
     return {

@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
+import { z } from "zod";
 import { MemberHeader } from "@/components/member-header";
 import { PollCountdown } from "@/components/smash/poll-countdown";
 import { loadMemberPage } from "@/lib/member";
@@ -6,9 +8,19 @@ import { compareSmashEntries, fetchSmashRound } from "@/lib/smash";
 
 export const dynamic = "force-dynamic";
 
-export default async function LeaderboardPage() {
+export default async function LeaderboardPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ season?: string }>;
+}) {
   const { supabase, profile, isAdmin } = await loadMemberPage();
-  const round = await fetchSmashRound(supabase);
+  const params = await searchParams;
+  const requestedSeason = params.season
+    ? z.string().uuid().safeParse(params.season)
+    : null;
+  if (requestedSeason && !requestedSeason.success) redirect("/leaderboard");
+  const round = await fetchSmashRound(supabase, requestedSeason?.data);
+  if (requestedSeason && round.pollStatus !== "closed") redirect("/leaderboard");
   const ranked = [...round.entries]
     .filter((entry) => entry.is_visible)
     .sort(compareSmashEntries);
@@ -24,10 +36,16 @@ export default async function LeaderboardPage() {
         avatarId={profile.avatar_id}
         eyebrow={`The Arena · ${round.season?.name ?? "Between seasons"}`}
         isAdmin={isAdmin}
-        subtitle="Ranked by Smash votes. Entries tied for the most Smash votes share the final crown."
-        title="Leaderboard"
+        subtitle={
+          requestedSeason
+            ? "Final standings from this season. Entries tied for the most Smash votes share the crown."
+            : "Ranked by Smash votes. Entries tied for the most Smash votes share the final crown."
+        }
+        title={requestedSeason ? "Season Results" : "Leaderboard"}
         username={profile.username}
       />
+
+      <p><Link className="button-secondary" href="/games/smash-or-pass/history">Smash or Pass hall of fame</Link></p>
 
       {round.season && (
         <PollCountdown
@@ -48,7 +66,8 @@ export default async function LeaderboardPage() {
       {!round.season ? (
         <section className="panel centered">
           <h2>Between rounds</h2>
-          <p className="muted">The leaderboard appears when the next season opens.</p>
+          <p className="muted">The current leaderboard appears when the next season opens. Past results are in the hall of fame.</p>
+          <Link className="button" href="/games/smash-or-pass/history">View season history</Link>
         </section>
       ) : !ranked.length ? (
         <section className="panel centered">
