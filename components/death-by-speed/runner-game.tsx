@@ -16,11 +16,8 @@ import {
   type DeathBySpeedInput,
   type DeathBySpeedState,
 } from "@/lib/death-by-speed-engine";
+import { createDeathBySpeedRenderer } from "./runner-3d-scene";
 
-const WIDTH = 800;
-const HEIGHT = 500;
-const LANES = [310, 400, 490];
-const PLAYER_Y = 390;
 const RUN_LIMIT_MS = DEATH_BY_SPEED_MAX_TICKS * DEATH_BY_SPEED_TICK_MS;
 
 type Hud = { score: number; hits: number; seals: number; seconds: number };
@@ -35,11 +32,12 @@ export function RunnerGame({
   initialBest: number;
   rankedAvailable: boolean;
 }) {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const sceneRef = useRef<HTMLDivElement>(null);
   const runRef = useRef<DeathBySpeedState | null>(null);
   const runIdRef = useRef<string | null>(null);
   const inputsRef = useRef<DeathBySpeedInput[]>([]);
   const pendingInputsRef = useRef(new Map<number, DeathBySpeedAction[]>());
+  const swipeStartRef = useRef<{ pointerId: number; x: number; y: number } | null>(null);
   const phaseRef = useRef<Phase>("ready");
   const [phase, setPhase] = useState<Phase>("ready");
   const [rankedMode, setRankedMode] = useState(false);
@@ -47,6 +45,8 @@ export function RunnerGame({
   const [finalScore, setFinalScore] = useState<number | null>(null);
   const [personalBest, setPersonalBest] = useState(initialBest);
   const [saveMessage, setSaveMessage] = useState("");
+  const [rendererReady, setRendererReady] = useState(false);
+  const [rendererError, setRendererError] = useState("");
   const router = useRouter();
 
   function changePhase(next: Phase) {
@@ -65,6 +65,32 @@ export function RunnerGame({
     const pending = pendingInputsRef.current.get(tick) ?? [];
     pending.push(action);
     pendingInputsRef.current.set(tick, pending);
+  }
+
+  function handleSwipeStart(event: React.PointerEvent<HTMLDivElement>) {
+    if (event.pointerType === "mouse" || phaseRef.current !== "running") return;
+    event.preventDefault();
+    swipeStartRef.current = {
+      pointerId: event.pointerId,
+      x: event.clientX,
+      y: event.clientY,
+    };
+    event.currentTarget.setPointerCapture(event.pointerId);
+  }
+
+  function handleSwipeEnd(event: React.PointerEvent<HTMLDivElement>) {
+    const start = swipeStartRef.current;
+    swipeStartRef.current = null;
+    if (!start || start.pointerId !== event.pointerId) return;
+    const deltaX = event.clientX - start.x;
+    const deltaY = event.clientY - start.y;
+    const threshold = Math.max(28, event.currentTarget.clientWidth * 0.07);
+    if (Math.max(Math.abs(deltaX), Math.abs(deltaY)) < threshold) return;
+    if (Math.abs(deltaX) > Math.abs(deltaY)) {
+      recordInput(deltaX < 0 ? "left" : "right");
+    } else {
+      recordInput(deltaY < 0 ? "jump" : "slide");
+    }
   }
 
   async function startRun() {
@@ -96,22 +122,48 @@ export function RunnerGame({
   }
 
   useEffect(() => {
+    const sceneElement = sceneRef.current;
+    if (!sceneElement) return;
+
+    let renderer: ReturnType<typeof createDeathBySpeedRenderer> | null = null;
+    let frame = 0;
+    try {
+      renderer = createDeathBySpeedRenderer(sceneElement);
+    } catch (error) {
+      setRendererError(
+        error instanceof Error
+          ? `3D graphics could not start: ${error.message}`
+          : "3D graphics could not start on this device.",
+      );
+      return;
+    }
+
+    setRendererReady(true);
+    const previewState = createDeathBySpeedState(1);
+    const renderFrame = (now: number) => {
+      renderer?.render(runRef.current ?? previewState, now);
+      frame = requestAnimationFrame(renderFrame);
+    };
+    frame = requestAnimationFrame(renderFrame);
+
+    return () => {
+      cancelAnimationFrame(frame);
+      renderer?.dispose();
+    };
+  }, []);
+
+  useEffect(() => {
     if (phase !== "running") return;
-    const canvas = canvasRef.current;
-    const context = canvas?.getContext("2d");
-    const state = runRef.current;
-    if (!canvas || !context || !state) {
-      setSaveMessage("Your browser could not start the game canvas.");
+    const gameState = runRef.current;
+    if (!gameState) {
+      setSaveMessage("Could not read the active run state.");
       changePhase("ready");
       return;
     }
-    const drawingContext: CanvasRenderingContext2D = context;
-    const gameState: DeathBySpeedState = state;
 
     let frame = 0;
     let previousTime = performance.now();
     let accumulator = 0;
-    let roadOffset = 0;
     let lastHudTick = -1;
 
     const onKeyDown = (event: KeyboardEvent) => {
@@ -125,94 +177,6 @@ export function RunnerGame({
       if (key === "arrowup" || key === " ") recordInput("jump");
       if (key === "arrowdown" || key === "s") recordInput("slide");
     };
-
-    function draw() {
-      drawingContext.clearRect(0, 0, WIDTH, HEIGHT);
-      drawingContext.fillStyle = "#080909";
-      drawingContext.fillRect(0, 0, WIDTH, HEIGHT);
-
-      const speed = 210 + Math.min(310, gameState.tick * DEATH_BY_SPEED_TICK_MS / 260);
-      roadOffset = (roadOffset + speed / 60) % 70;
-
-      drawingContext.fillStyle = "#100e0e";
-      drawingContext.beginPath();
-      drawingContext.moveTo(240, 0);
-      drawingContext.lineTo(560, 0);
-      drawingContext.lineTo(680, HEIGHT);
-      drawingContext.lineTo(120, HEIGHT);
-      drawingContext.closePath();
-      drawingContext.fill();
-
-      drawingContext.strokeStyle = "rgba(185,163,106,.22)";
-      drawingContext.lineWidth = 2;
-      for (const x of [355, 445]) {
-        drawingContext.beginPath();
-        drawingContext.moveTo(400 + (x - 400) * 0.35, 0);
-        drawingContext.lineTo(x, HEIGHT);
-        drawingContext.stroke();
-      }
-      drawingContext.strokeStyle = "rgba(185,163,106,.13)";
-      drawingContext.lineWidth = 1;
-      for (let y = roadOffset - 70; y < HEIGHT; y += 70) {
-        const progress = y / HEIGHT;
-        const halfWidth = 70 + progress * 210;
-        drawingContext.beginPath();
-        drawingContext.moveTo(WIDTH / 2 - halfWidth, y);
-        drawingContext.lineTo(WIDTH / 2 + halfWidth, y);
-        drawingContext.stroke();
-      }
-
-      for (const pickup of gameState.pickups) {
-        drawingContext.save();
-        drawingContext.translate(LANES[pickup.lane], pickup.y);
-        drawingContext.rotate(Math.PI / 4);
-        drawingContext.fillStyle = "#d5b45f";
-        drawingContext.shadowColor = "#e7c96d";
-        drawingContext.shadowBlur = 18;
-        drawingContext.fillRect(-9, -9, 18, 18);
-        drawingContext.restore();
-      }
-
-      for (const hazard of gameState.hazards) {
-        const x = LANES[hazard.lane];
-        if (hazard.kind === "block") {
-          drawingContext.fillStyle = "#9c3038";
-          drawingContext.fillRect(x - 24, hazard.y - 22, 48, 44);
-          drawingContext.strokeStyle = "#e37970";
-          drawingContext.strokeRect(x - 24, hazard.y - 22, 48, 44);
-        } else if (hazard.kind === "jump") {
-          drawingContext.fillStyle = "#bc6238";
-          drawingContext.fillRect(x - 34, hazard.y - 7, 68, 15);
-          drawingContext.fillStyle = "#f3b26e";
-          drawingContext.fillRect(x - 27, hazard.y - 16, 8, 9);
-          drawingContext.fillRect(x + 19, hazard.y - 16, 8, 9);
-        } else {
-          drawingContext.fillStyle = "#725eb0";
-          drawingContext.fillRect(x - 35, hazard.y - 25, 70, 13);
-          drawingContext.fillRect(x - 29, hazard.y - 12, 9, 27);
-          drawingContext.fillRect(x + 20, hazard.y - 12, 9, 27);
-        }
-      }
-
-      const elapsedMs = gameState.tick * DEATH_BY_SPEED_TICK_MS;
-      const jumping = gameState.action === "jump" && gameState.actionUntilMs > elapsedMs;
-      const sliding = gameState.action === "slide" && gameState.actionUntilMs > elapsedMs;
-      const playerX = LANES[gameState.lane];
-      const playerY = PLAYER_Y - (jumping ? 27 : 0);
-      drawingContext.fillStyle = elapsedMs - gameState.lastHitAtMs < 700 ? "#fff0ce" : "#dfc684";
-      drawingContext.shadowColor = "#d4ad58";
-      drawingContext.shadowBlur = 18;
-      if (sliding) {
-        drawingContext.fillRect(playerX - 18, playerY - 9, 36, 18);
-      } else {
-        drawingContext.fillRect(playerX - 13, playerY - 24, 26, 48);
-      }
-      drawingContext.shadowBlur = 0;
-
-      drawingContext.fillStyle = "#c8b783";
-      drawingContext.font = "12px Arial";
-      drawingContext.fillText("← / → MOVE    ↑ JUMP    ↓ SLIDE", 20, HEIGHT - 18);
-    }
 
     async function verifyRun() {
       const completedRun = runRef.current;
@@ -257,9 +221,7 @@ export function RunnerGame({
         setSaveMessage("Verified season best saved.");
         router.refresh();
       } catch (error) {
-        setSaveMessage(
-          error instanceof Error ? error.message : "Could not verify this run.",
-        );
+        setSaveMessage(error instanceof Error ? error.message : "Could not verify this run.");
       }
     }
 
@@ -280,7 +242,6 @@ export function RunnerGame({
         steps += 1;
       }
 
-      draw();
       const hudTick = Math.floor(gameState.tick / 12);
       if (hudTick !== lastHudTick) {
         lastHudTick = hudTick;
@@ -327,20 +288,26 @@ export function RunnerGame({
       </div>
 
       <div className="runner-stage">
-        <canvas
-          aria-label="Three-lane runner. Use arrow keys or the controls below to dodge obstacles and collect seals."
+        <div
+          aria-label="Three-dimensional endless runner. Swipe left or right to change lanes, swipe up to jump, and swipe down to slide. Keyboard controls are also available."
           className="runner-canvas"
-          height={HEIGHT}
-          ref={canvasRef}
-          width={WIDTH}
+          onPointerCancel={() => {
+            swipeStartRef.current = null;
+          }}
+          onPointerDown={handleSwipeStart}
+          onPointerUp={handleSwipeEnd}
+          ref={sceneRef}
+          role="application"
+          tabIndex={0}
         />
+        {rendererError && <p className="runner-renderer-error" role="alert">{rendererError}</p>}
         {phase !== "running" && (
           <div className="runner-overlay">
             {phase === "ready" ? (
               <>
                 <span className="eyebrow">Survive the rush</span>
                 <h3>Three lanes. Three hits. No mercy.</h3>
-                <p>Dodge red blocks, jump orange barriers, slide under violet gates, and collect seals.</p>
+                <p>Dodge stone traps, leap fallen barriers, duck under temple gates, and collect seals.</p>
                 <div className="runner-mode-picker" role="group" aria-label="Run type">
                   <button
                     className={!rankedMode ? "selected" : ""}
@@ -360,7 +327,11 @@ export function RunnerGame({
                   )}
                 </div>
                 {saveMessage && <p className="runner-save-message" role="status">{saveMessage}</p>}
-                <button className="button" onClick={() => void startRun()}>
+                <button
+                  className="button"
+                  disabled={!rendererReady}
+                  onClick={() => void startRun()}
+                >
                   {rankedMode ? "Start ranked run" : "Start practice run"}
                 </button>
               </>
@@ -380,7 +351,7 @@ export function RunnerGame({
                 <p className="runner-save-message" role="status">{saveMessage}</p>
                 <button
                   className="button"
-                  disabled={saveMessage === "Verifying your run…"}
+                  disabled={saveMessage === "Verifying your run…" || !rendererReady}
                   onClick={() => void startRun()}
                 >
                   Run again
@@ -391,14 +362,15 @@ export function RunnerGame({
         )}
       </div>
 
-      <div className="runner-controls" aria-label="Touch controls">
-        <button aria-label="Move left" onClick={() => recordInput("left")}>←</button>
-        <button aria-label="Jump" onClick={() => recordInput("jump")}>JUMP</button>
-        <button aria-label="Slide" onClick={() => recordInput("slide")}>SLIDE</button>
-        <button aria-label="Move right" onClick={() => recordInput("right")}>→</button>
+      <div className="runner-swipe-hint">
+        <span>SWIPE</span>
+        <strong>← →</strong> change lanes
+        <strong>↑</strong> jump
+        <strong>↓</strong> slide
       </div>
       <p className="runner-help">
-        Move with ← / → or A / D. Jump with ↑ / Space. Slide with ↓ / S. Runs end after three hits or 90 seconds.
+        Phone: swipe on the game screen. Keyboard: ← / → or A / D to move, ↑ / Space to jump, ↓ / S to slide.
+        Runs end after three hits or 90 seconds.
         Results are replay-verified before they count on the seasonal board.
       </p>
     </section>
