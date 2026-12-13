@@ -6,8 +6,10 @@ import { createAdminSupabase } from "@/lib/supabase/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { formatNigeriaDateTimeInput } from "@/lib/nigeria-time";
 import {
+  archiveSmashRound,
   archiveSeason,
   assignMemberToTeam,
+  createSmashRound,
   createSeason,
   createTeam,
   deleteSmashComment,
@@ -40,6 +42,18 @@ function SeasonCreationForm({ submitLabel }: { submitLabel: string }) {
       <label>Voting opens (WAT)<input name="votingOpensAt" type="datetime-local" required /></label>
       <label>Voting closes (WAT)<input name="votingClosesAt" type="datetime-local" required /></label>
       <button className="button">{submitLabel}</button>
+    </form>
+  );
+}
+
+function SmashRoundCreationForm() {
+  return (
+    <form action={createSmashRound} className="admin-form-row">
+      <label>Round name<input name="name" placeholder="Smash or Pass · Round 2" maxLength={80} required /></label>
+      <label>Start date<input name="startDate" type="date" required /></label>
+      <label>Voting opens (WAT)<input name="votingOpensAt" type="datetime-local" required /></label>
+      <label>Voting closes (WAT)<input name="votingClosesAt" type="datetime-local" required /></label>
+      <button className="button">Start Smash or Pass round</button>
     </form>
   );
 }
@@ -117,6 +131,19 @@ export default async function AdminPage({
   const seasonEnded = Boolean(
     openSeason && new Date(openSeason.ends_at).getTime() <= Date.now(),
   );
+  const isSmashTab = activeTab === "smash";
+  const { data: smashRound, error: smashRoundError } =
+    isSmashTab
+      ? await admin
+          .from("smash_rounds")
+          .select("id,name,starts_at,voting_opens_at,voting_closes_at")
+          .is("archived_at", null)
+          .maybeSingle()
+      : { data: null, error: null };
+  if (smashRoundError) throw new Error("Could not load the current Smash or Pass round");
+  const smashPollClosed = Boolean(
+    smashRound && new Date(smashRound.voting_closes_at).getTime() <= Date.now(),
+  );
 
   const [{ data: teams, error: teamsError }, { data: assignments, error: assignmentsError }] =
     activeTab === "teams" && openSeason
@@ -152,23 +179,23 @@ export default async function AdminPage({
   if (auditError) throw new Error("Could not load the Council audit history");
 
   const { data: smashEntries, error: smashEntriesError } =
-    activeTab === "smash" && openSeason
+    isSmashTab && smashRound
       ? await admin
           .from("smash_entries")
           .select(
             "id,uploaded_by,media_url,media_type,caption,is_visible,created_at",
           )
-          .eq("season_id", openSeason.id)
+          .eq("round_id", smashRound.id)
           .order("created_at", { ascending: true })
       : { data: [], error: null };
   if (smashEntriesError) {
     throw new Error(
-      "Could not load Smash or Pass entries. Check the smash_or_pass migration has been applied.",
+      "Could not load Smash or Pass entries. Apply the Smash independent-rounds migration.",
     );
   }
   const smashEntryIds = (smashEntries ?? []).map((entry) => entry.id);
   const [{ data: smashVotes, error: smashVotesError }, { data: smashComments, error: smashCommentsError }] =
-    activeTab === "smash" && smashEntryIds.length
+    isSmashTab && smashEntryIds.length
       ? await Promise.all([
           admin.from("smash_votes").select("entry_id,choice").in("entry_id", smashEntryIds),
           admin
@@ -388,23 +415,26 @@ export default async function AdminPage({
               <div>
                 <h2>Start a new Smash or Pass round</h2>
                 <p className="muted">
-                  Each round is a 14-day season. Set its start date and voting window, then add cards below.
+                  This round is separate from seasons for other games. Choose when it starts and when voting opens and closes, then add cards below.
                 </p>
               </div>
             </div>
-            {openSeason ? (
+            {smashRound ? (
               <div className="season-editor">
                 <p className="muted">
-                  {seasonEnded && pollClosed
-                    ? `${openSeason.name} has ended. Archive it before starting the next round.`
-                    : `The ${openSeason.name} round must end and be archived before a new one can start.`}
+                  {smashPollClosed
+                    ? `${smashRound.name} voting has closed. Archive this round to open the next one.`
+                    : `${smashRound.name} is active until voting closes; archive it then to open the next round.`}
                 </p>
-                <Link className="button-secondary" href="/admin?tab=teams#season-control">
-                  Manage current season
-                </Link>
+                {smashPollClosed && (
+                  <form action={archiveSmashRound}>
+                    <input type="hidden" name="roundId" value={smashRound.id} />
+                    <button className="button-secondary">Archive closed round</button>
+                  </form>
+                )}
               </div>
             ) : (
-              <SeasonCreationForm submitLabel="Start Smash or Pass round" />
+              <SmashRoundCreationForm />
             )}
           </section>
 
@@ -417,17 +447,17 @@ export default async function AdminPage({
                   its results and gallery are locked.
                 </p>
               </div>
-              {openSeason && <span className="admin-count">{openSeason.name}</span>}
+              {smashRound && <span className="admin-count">{smashRound.name}</span>}
             </div>
-            {openSeason && !pollClosed ? (
+            {smashRound && !smashPollClosed ? (
               <form action={updateSmashVotingSchedule} className="admin-form-row">
-                <input type="hidden" name="seasonId" value={openSeason.id} />
+                <input type="hidden" name="roundId" value={smashRound.id} />
                 <label>
                   Voting opens (WAT)
                   <input
                     name="votingOpensAt"
                     type="datetime-local"
-                    defaultValue={formatNigeriaDateTimeInput(openSeason.voting_opens_at)}
+                    defaultValue={formatNigeriaDateTimeInput(smashRound.voting_opens_at)}
                     required
                   />
                 </label>
@@ -436,32 +466,32 @@ export default async function AdminPage({
                   <input
                     name="votingClosesAt"
                     type="datetime-local"
-                    defaultValue={formatNigeriaDateTimeInput(openSeason.voting_closes_at)}
+                    defaultValue={formatNigeriaDateTimeInput(smashRound.voting_closes_at)}
                     required
                   />
                 </label>
                 <button className="button-secondary">Save poll schedule</button>
               </form>
-            ) : openSeason ? (
+            ) : smashRound ? (
               <div className="empty">The poll is closed. Its schedule and final results are locked.</div>
             ) : (
-              <div className="empty">Create a season before scheduling a poll.</div>
+              <div className="empty">Start a Smash or Pass round above to set its voting schedule.</div>
             )}
           </section>
 
           <section className="panel">
             <div className="admin-section-heading">
               <div><h2>Curate the gallery</h2><p className="muted">Upload the photos and videos members will see and vote on. Hide a card to close it to voting; existing votes are retained.</p></div>
-              <span className="admin-count">{smashEntries?.length ?? 0} entries · {openSeason?.name ?? "no open season"}</span>
+              <span className="admin-count">{smashEntries?.length ?? 0} entries · {smashRound?.name ?? "no open round"}</span>
             </div>
-            {!openSeason ? (
-              <div className="empty">Open a season before publishing Smash or Pass media.</div>
+            {!smashRound ? (
+              <div className="empty">Start a Smash or Pass round before publishing media.</div>
             ) : (
               <>
-                {pollClosed ? (
+                {smashPollClosed ? (
                   <div className="empty">The poll is closed; the gallery can no longer be changed.</div>
                 ) : (
-                  <SmashAdminUploadForm seasonId={openSeason.id} userId={user.id} />
+                  <SmashAdminUploadForm roundId={smashRound.id} userId={user.id} />
                 )}
                 {smashEntries?.length ? <div className="admin-table-wrap">
                 <table className="table admin-table">
@@ -489,7 +519,7 @@ export default async function AdminPage({
                           <td>{total ? `${percent}% smash (${stat.smash} / ${stat.pass})` : "No verdicts"}</td>
                           <td>
                             <span className={entry.is_visible ? "status announcement-published" : "status-rejected"}>{entry.is_visible ? "Visible" : "Hidden"}</span>
-                            {!pollClosed && (
+                            {!smashPollClosed && (
                               <form action={setSmashEntryVisibility} className="assign-form">
                                 <input type="hidden" name="entryId" value={entry.id} />
                                 <input type="hidden" name="visible" value={entry.is_visible ? "false" : "true"} />
@@ -502,14 +532,14 @@ export default async function AdminPage({
                     })}
                   </tbody>
                 </table>
-                </div> : <div className="empty">No cards have been published this season.</div>}
+                </div> : <div className="empty">No cards have been published in this round.</div>}
               </>
             )}
           </section>
 
           <section className="panel">
             <div className="admin-section-heading">
-              <div><h2>Smash or Pass comments</h2><p className="muted">Latest comments across this season’s entries.</p></div>
+              <div><h2>Smash or Pass comments</h2><p className="muted">Latest comments across this round’s entries.</p></div>
               <span className="admin-count">{smashComments?.length ?? 0} shown</span>
             </div>
             {smashComments?.length ? (
@@ -534,7 +564,7 @@ export default async function AdminPage({
                   </tbody>
                 </table>
               </div>
-            ) : <div className="empty">No Smash or Pass comments this season.</div>}
+            ) : <div className="empty">No Smash or Pass comments in this round.</div>}
           </section>
         </>
       )}

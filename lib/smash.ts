@@ -26,11 +26,10 @@ export interface SmashEntry {
 }
 
 export interface SmashRound {
-  season: {
+  round: {
     id: string;
     name: string;
     starts_at: string;
-    ends_at: string;
     voting_opens_at: string;
     voting_closes_at: string;
   } | null;
@@ -110,21 +109,21 @@ export function compareSmashEntries(a: SmashEntry, b: SmashEntry) {
 
 export async function fetchSmashRound(
   supabase: Supabase,
-  seasonId?: string,
+  roundId?: string,
 ): Promise<SmashRound> {
   const now = new Date();
   const serverNow = now.toISOString();
-  let seasonQuery = supabase
-    .from("seasons")
-    .select("id,name,starts_at,ends_at,voting_opens_at,voting_closes_at");
-  seasonQuery = seasonId
-    ? seasonQuery.eq("id", seasonId)
-    : seasonQuery.is("archived_at", null);
-  const { data: season, error: seasonError } = await seasonQuery.maybeSingle();
-  if (seasonError) throw new Error("Could not load the open season");
-  if (!season) {
+  let roundQuery = supabase
+    .from("smash_rounds")
+    .select("id,name,starts_at,voting_opens_at,voting_closes_at");
+  roundQuery = roundId
+    ? roundQuery.eq("id", roundId)
+    : roundQuery.is("archived_at", null);
+  const { data: round, error: roundError } = await roundQuery.maybeSingle();
+  if (roundError) throw new Error("Could not load the Smash or Pass round");
+  if (!round) {
     return {
-      season: null,
+      round: null,
       pollStatus: "none",
       serverNow,
       entries: [],
@@ -133,27 +132,27 @@ export async function fetchSmashRound(
     };
   }
   const pollStatus =
-    now.getTime() < new Date(season.voting_opens_at).getTime()
+    now.getTime() < new Date(round.voting_opens_at).getTime()
       ? "scheduled"
-      : now.getTime() < new Date(season.voting_closes_at).getTime()
+      : now.getTime() < new Date(round.voting_closes_at).getTime()
         ? "open"
         : "closed";
 
   const { data: entryRows, error: entriesError } = await supabase
     .from("smash_entries")
     .select("id,media_url,media_type,caption,is_visible,created_at")
-    .eq("season_id", season.id)
+    .eq("round_id", round.id)
     .eq("is_visible", true)
     .order("created_at", { ascending: true });
   if (entriesError) {
     throw new Error(
-      "Could not load Smash or Pass. Check the smash_or_pass migration has been applied.",
+      "Could not load Smash or Pass entries. Apply the Smash independent-rounds migration.",
     );
   }
 
   const entries = entryRows ?? [];
   if (!entries.length) {
-    return { season, pollStatus, serverNow, entries: [], leaderId: null, winnerIds: [] };
+    return { round, pollStatus, serverNow, entries: [], leaderId: null, winnerIds: [] };
   }
 
   const entryIds = entries.map((entry) => entry.id);
@@ -217,7 +216,7 @@ export async function fetchSmashRound(
       : [];
 
   return {
-    season,
+    round,
     pollStatus,
     serverNow,
     entries: mapped,

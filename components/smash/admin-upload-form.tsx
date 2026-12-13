@@ -39,10 +39,10 @@ function mediaDetails(file: File) {
 
 export function SmashAdminUploadForm({
   userId,
-  seasonId,
+  roundId,
 }: {
   userId: string;
-  seasonId: string;
+  roundId: string;
 }) {
   const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
@@ -94,7 +94,7 @@ export function SmashAdminUploadForm({
     const supabase = createClient();
     try {
       const { type, extension } = mediaDetails(file);
-      path = `${userId}/${seasonId}/${crypto.randomUUID()}${extension}`;
+      path = `${userId}/${roundId}/${crypto.randomUUID()}${extension}`;
       const { error: uploadError } = await supabase.storage
         .from("smash-media")
         .upload(path, file, { contentType: file.type, upsert: false });

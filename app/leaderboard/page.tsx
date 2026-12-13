@@ -11,16 +11,17 @@ export const dynamic = "force-dynamic";
 export default async function LeaderboardPage({
   searchParams,
 }: {
-  searchParams: Promise<{ season?: string }>;
+  searchParams: Promise<{ round?: string; season?: string }>;
 }) {
   const { supabase, profile, isAdmin } = await loadMemberPage();
   const params = await searchParams;
-  const requestedSeason = params.season
-    ? z.string().uuid().safeParse(params.season)
+  const requestedRoundId = params.round ?? params.season;
+  const requestedRound = requestedRoundId
+    ? z.string().uuid().safeParse(requestedRoundId)
     : null;
-  if (requestedSeason && !requestedSeason.success) redirect("/leaderboard");
-  const round = await fetchSmashRound(supabase, requestedSeason?.data);
-  if (requestedSeason && round.pollStatus !== "closed") redirect("/leaderboard");
+  if (requestedRound && !requestedRound.success) redirect("/leaderboard");
+  const round = await fetchSmashRound(supabase, requestedRound?.data);
+  if (requestedRound && round.pollStatus !== "closed") redirect("/leaderboard");
   const ranked = [...round.entries]
     .filter((entry) => entry.is_visible)
     .sort(compareSmashEntries);
@@ -34,22 +35,22 @@ export default async function LeaderboardPage({
       <MemberHeader
         active="leaderboard"
         avatarId={profile.avatar_id}
-        eyebrow={`The Arena · ${round.season?.name ?? "Between seasons"}`}
+        eyebrow={`The Arena · ${round.round?.name ?? "Between rounds"}`}
         isAdmin={isAdmin}
         subtitle={
-          requestedSeason
-            ? "Final standings from this season. Entries tied for the most Smash votes share the crown."
+          requestedRound
+            ? "Final standings from this round. Entries tied for the most Smash votes share the crown."
             : "Ranked by Smash votes. Entries tied for the most Smash votes share the final crown."
         }
-        title={requestedSeason ? "Season Results" : "Leaderboard"}
+        title={requestedRound ? "Round Results" : "Leaderboard"}
         username={profile.username}
       />
 
       <p><Link className="button-secondary" href="/games/smash-or-pass/history">Smash or Pass hall of fame</Link></p>
 
-      {round.season && (
+      {round.round && (
         <PollCountdown
-          closesAt={round.season.voting_closes_at}
+          closesAt={round.round.voting_closes_at}
           initialPhase={
             round.pollStatus === "closed"
               ? "closed"
@@ -57,17 +58,17 @@ export default async function LeaderboardPage({
                 ? "open"
                 : "scheduled"
           }
-          opensAt={round.season.voting_opens_at}
+          opensAt={round.round.voting_opens_at}
           serverNow={round.serverNow}
           winnerCount={round.winnerIds.length}
         />
       )}
 
-      {!round.season ? (
+      {!round.round ? (
         <section className="panel centered">
           <h2>Between rounds</h2>
-          <p className="muted">The current leaderboard appears when the next season opens. Past results are in the hall of fame.</p>
-          <Link className="button" href="/games/smash-or-pass/history">View season history</Link>
+          <p className="muted">The current leaderboard appears when the next Smash or Pass round opens. Past results are in the hall of fame.</p>
+          <Link className="button" href="/games/smash-or-pass/history">View Smash or Pass history</Link>
         </section>
       ) : !ranked.length ? (
         <section className="panel centered">
@@ -78,7 +79,7 @@ export default async function LeaderboardPage({
       ) : (
         <>
           <p className="muted">
-            {round.season.name} · ends {new Date(round.season.ends_at).toLocaleDateString()}
+            {round.round.name} · voting closed {new Date(round.round.voting_closes_at).toLocaleDateString()}
           </p>
           {champions.map((champion) => (
             <section

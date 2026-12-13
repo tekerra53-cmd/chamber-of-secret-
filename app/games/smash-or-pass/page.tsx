@@ -74,8 +74,8 @@ function FeedbackFeed({ feedback }: { feedback: SmashFeedback[] }) {
 export default async function SmashOrPassPage() {
   const { supabase, profile, isAdmin } = await loadMemberPage();
   const round = await fetchSmashRound(supabase);
-  const activeSeason = round.pollStatus === "closed" ? null : round.season;
-  const entries = activeSeason
+  const activeRound = round.pollStatus === "closed" ? null : round.round;
+  const entries = activeRound
     ? [...round.entries].filter((entry) => entry.is_visible).sort(compareSmashEntries)
     : [];
 
@@ -84,25 +84,25 @@ export default async function SmashOrPassPage() {
       <MemberHeader
         active="game"
         avatarId={profile.avatar_id}
-        eyebrow={`The Arena · ${activeSeason?.name ?? "Between seasons"}`}
+        eyebrow={`The Arena · ${activeRound?.name ?? "Between rounds"}`}
         isAdmin={isAdmin}
         subtitle={
-          activeSeason
+          activeRound
             ? "Vote Smash or Pass on as many contestants as you like. You get one active vote per contestant and can change it until the poll closes."
-            : "The arena is between rounds. Visit the hall of fame to see past season results."
+            : "The arena is between rounds. Visit the hall of fame to see past results."
         }
         title="Smash or Pass"
         username={profile.username}
       />
 
-      {activeSeason ? (
+      {activeRound ? (
         <section className="smash-round-bar">
           <div>
             <span className="eyebrow">Current round</span>
-            <p>{activeSeason.name} · ends {new Date(activeSeason.ends_at).toLocaleDateString()}</p>
+            <p>{activeRound.name} · voting closes {new Date(activeRound.voting_closes_at).toLocaleDateString()}</p>
           </div>
           <PollCountdown
-            closesAt={activeSeason.voting_closes_at}
+            closesAt={activeRound.voting_closes_at}
             initialPhase={
               round.pollStatus === "closed"
                 ? "closed"
@@ -110,13 +110,13 @@ export default async function SmashOrPassPage() {
                   ? "open"
                   : "scheduled"
             }
-            opensAt={activeSeason.voting_opens_at}
+            opensAt={activeRound.voting_opens_at}
             serverNow={round.serverNow}
             winnerCount={round.winnerIds.length}
           />
           <div className="smash-round-actions">
             <Link className="button-secondary" href="/leaderboard">View leaderboard</Link>
-            <Link className="button-secondary" href="/games/smash-or-pass/history">Season history</Link>
+            <Link className="button-secondary" href="/games/smash-or-pass/history">Hall of fame</Link>
             {isAdmin && (
               <Link className="button-secondary" href="/admin?tab=smash">Manage featured media</Link>
             )}
@@ -124,15 +124,15 @@ export default async function SmashOrPassPage() {
         </section>
       ) : (
         <section className="panel centered">
-          <h2>{round.season ? "This round has ended" : "Between rounds"}</h2>
+          <h2>{round.round ? "This round has ended" : "Between rounds"}</h2>
           <p className="muted">
-            {round.season
-              ? `${round.season.name} has ended. Its results are preserved in this game's hall of fame.`
-              : "The arena opens when the next season begins."}
+            {round.round
+              ? `${round.round.name} has ended. Its results are preserved in this game's hall of fame.`
+              : "The arena opens when the next Smash or Pass round begins."}
           </p>
           <div className="smash-round-actions">
-            {round.season && (
-              <Link className="button" href={`/leaderboard?season=${round.season.id}`}>
+            {round.round && (
+              <Link className="button" href={`/leaderboard?round=${round.round.id}`}>
                 View final leaderboard
               </Link>
             )}
@@ -144,7 +144,7 @@ export default async function SmashOrPassPage() {
         </section>
       )}
 
-      {activeSeason && (
+      {activeRound && (
         <section className="smash-voting-section">
           <div className="smash-voting-heading">
             <div>

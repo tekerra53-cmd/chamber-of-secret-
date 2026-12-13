@@ -20,7 +20,9 @@ function value(formData: FormData, key: string) {
 function refreshAdmin() {
   revalidatePath("/admin");
   revalidatePath("/dashboard");
+  revalidatePath("/games");
   revalidatePath("/games/smash-or-pass");
+  revalidatePath("/games/smash-or-pass/history");
   revalidatePath("/leaderboard");
 }
 
@@ -171,11 +173,63 @@ export async function updateSeason(formData: FormData) {
   refreshAdmin();
 }
 
-export async function updateSmashVotingSchedule(formData: FormData) {
-  const seasonId = uuid.safeParse(value(formData, "seasonId"));
+export async function createSmashRound(formData: FormData) {
+  const name = z.string().trim().min(1).max(80).safeParse(value(formData, "name"));
+  const startDate = seasonDate.safeParse(value(formData, "startDate"));
   const votingOpensAt = nigeriaDateTime.safeParse(value(formData, "votingOpensAt"));
   const votingClosesAt = nigeriaDateTime.safeParse(value(formData, "votingClosesAt"));
-  if (!seasonId.success || !votingOpensAt.success || !votingClosesAt.success) {
+  if (!name.success || !startDate.success || !votingOpensAt.success || !votingClosesAt.success) {
+    throw new Error("Invalid Smash round or voting schedule");
+  }
+  const startsAt = parseSeasonDate(startDate.data);
+  const opensAt = parseNigeriaDateTime(votingOpensAt.data);
+  const closesAt = parseNigeriaDateTime(votingClosesAt.data);
+  if (opensAt.getTime() < startsAt.getTime()) {
+    throw new Error("Voting cannot open before the Smash round starts");
+  }
+  if (closesAt.getTime() <= opensAt.getTime()) {
+    throw new Error("Voting must close after it opens");
+  }
+
+  const { user, admin } = await requireMainAdmin("smash.round.create");
+  const { data: openRound, error: openRoundError } = await admin
+    .from("smash_rounds")
+    .select("id")
+    .is("archived_at", null)
+    .maybeSingle();
+  if (openRoundError) throw new Error("Could not check for an open Smash round");
+  if (openRound) throw new Error("Archive the current Smash round before starting another");
+
+  const { data: round, error: createError } = await admin
+    .from("smash_rounds")
+    .insert({
+      name: name.data,
+      starts_at: startsAt.toISOString(),
+      voting_opens_at: opensAt.toISOString(),
+      voting_closes_at: closesAt.toISOString(),
+      created_by: user.id,
+    })
+    .select("id")
+    .single();
+  if (createError || !round) {
+    console.error("Could not create Smash or Pass round", createError?.message);
+    throw new Error("Could not start the Smash or Pass round");
+  }
+
+  await writeAdminAudit(admin, user.id, "smash.round.created", round.id, {
+    name: name.data,
+    starts_at: startsAt.toISOString(),
+    voting_opens_at: opensAt.toISOString(),
+    voting_closes_at: closesAt.toISOString(),
+  });
+  refreshAdmin();
+}
+
+export async function updateSmashVotingSchedule(formData: FormData) {
+  const roundId = uuid.safeParse(value(formData, "roundId"));
+  const votingOpensAt = nigeriaDateTime.safeParse(value(formData, "votingOpensAt"));
+  const votingClosesAt = nigeriaDateTime.safeParse(value(formData, "votingClosesAt"));
+  if (!roundId.success || !votingOpensAt.success || !votingClosesAt.success) {
     throw new Error("Invalid voting schedule");
   }
   const opensAt = parseNigeriaDateTime(votingOpensAt.data);
@@ -186,12 +240,12 @@ export async function updateSmashVotingSchedule(formData: FormData) {
 
   const { user, admin } = await requireMainAdmin("smash.poll.schedule");
   const { data: updated, error } = await admin
-    .from("seasons")
+    .from("smash_rounds")
     .update({
       voting_opens_at: opensAt.toISOString(),
       voting_closes_at: closesAt.toISOString(),
     })
-    .eq("id", seasonId.data)
+    .eq("id", roundId.data)
     .is("archived_at", null)
     .gt("voting_closes_at", new Date().toISOString())
     .select("id")
@@ -204,6 +258,34 @@ export async function updateSmashVotingSchedule(formData: FormData) {
     voting_opens_at: opensAt.toISOString(),
     voting_closes_at: closesAt.toISOString(),
   });
+  refreshAdmin();
+}
+
+export async function archiveSmashRound(formData: FormData) {
+  const roundId = uuid.safeParse(value(formData, "roundId"));
+  if (!roundId.success) throw new Error("Invalid Smash round");
+  const { user, admin } = await requireMainAdmin("smash.round.archive");
+  const { data: round, error: roundError } = await admin
+    .from("smash_rounds")
+    .select("id,name,voting_closes_at")
+    .eq("id", roundId.data)
+    .is("archived_at", null)
+    .maybeSingle();
+  if (roundError || !round) throw new Error("Open Smash round was not found");
+  if (new Date(round.voting_closes_at).getTime() > Date.now()) {
+    throw new Error("Close the Smash poll before archiving this round");
+  }
+
+  const { data: archived, error: archiveError } = await admin
+    .from("smash_rounds")
+    .update({ archived_at: new Date().toISOString() })
+    .eq("id", round.id)
+    .is("archived_at", null)
+    .select("id")
+    .single();
+  if (archiveError || !archived) throw new Error("Could not archive the Smash round");
+
+  await writeAdminAudit(admin, user.id, "smash.round.archived", round.id, { name: round.name });
   refreshAdmin();
 }
 
@@ -412,18 +494,18 @@ export async function publishSmashEntry(input: {
   if (!parsed.success) throw new Error("Choose a valid photo or video to publish");
 
   const { user, admin } = await requireMainAdmin("smash.entry.create");
-  const { data: season, error: seasonError } = await admin
-    .from("seasons")
+  const { data: round, error: roundError } = await admin
+    .from("smash_rounds")
     .select("id,voting_closes_at")
     .is("archived_at", null)
     .maybeSingle();
-  if (seasonError) throw new Error("Could not load the open season");
-  if (!season) throw new Error("Open a season before publishing Smash or Pass media");
-  if (new Date(season.voting_closes_at).getTime() <= Date.now()) {
+  if (roundError) throw new Error("Could not load the open Smash round");
+  if (!round) throw new Error("Start a Smash or Pass round before publishing media");
+  if (new Date(round.voting_closes_at).getTime() <= Date.now()) {
     throw new Error("The poll has closed; gallery entries can no longer be changed");
   }
 
-  const folder = `${user.id}/${season.id}`;
+  const folder = `${user.id}/${round.id}`;
   const prefix = `${folder}/`;
   if (!parsed.data.path.startsWith(prefix)) throw new Error("Invalid media upload path");
   const fileName = parsed.data.path.slice(prefix.length);
@@ -449,7 +531,8 @@ export async function publishSmashEntry(input: {
   const { data: entry, error: insertError } = await admin
     .from("smash_entries")
     .insert({
-      season_id: season.id,
+      season_id: null,
+      round_id: round.id,
       uploaded_by: user.id,
       media_url: mediaUrl,
       media_type: parsed.data.mediaType,
@@ -468,7 +551,7 @@ export async function publishSmashEntry(input: {
 
   try {
     await writeAdminAudit(admin, user.id, "smash.entry.created", entry.id, {
-      season_id: season.id,
+      round_id: round.id,
       media_type: parsed.data.mediaType,
     });
   } catch (caught) {
@@ -497,19 +580,19 @@ export async function setSmashEntryVisibility(formData: FormData) {
   const { user, admin } = await requireMainAdmin("smash.entry.visibility");
   const { data: existingEntry, error: existingEntryError } = await admin
     .from("smash_entries")
-    .select("id,season_id")
+    .select("id,round_id")
     .eq("id", entryId.data)
     .single();
   if (existingEntryError || !existingEntry) {
     throw new Error("Could not find the Smash or Pass entry");
   }
-  const { data: season, error: seasonError } = await admin
-    .from("seasons")
+  const { data: round, error: roundError } = await admin
+    .from("smash_rounds")
     .select("voting_closes_at")
-    .eq("id", existingEntry.season_id)
+    .eq("id", existingEntry.round_id)
     .single();
-  if (seasonError || !season) throw new Error("Could not load the Smash or Pass poll");
-  if (new Date(season.voting_closes_at).getTime() <= Date.now()) {
+  if (roundError || !round) throw new Error("Could not load the Smash or Pass round");
+  if (new Date(round.voting_closes_at).getTime() <= Date.now()) {
     throw new Error("The poll has closed; gallery entries can no longer be changed");
   }
   const nextVisible = visible.data === "true";

@@ -72,7 +72,7 @@ export default async function GamesPage() {
           <p>
             {smashPlayable
               ? "Enter the round, judge the other souls, and follow the crown."
-              : "Visit the arena for the latest round or explore completed season results."}
+              : "Visit the arena for the latest round or explore completed round results."}
           </p>
           <span className="game-option-action">
             {smashPlayable ? "Enter the arena →" : "Open the arena →"}
