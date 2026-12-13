@@ -16,6 +16,7 @@ import {
 import { createAdminSupabase } from "@/lib/supabase/admin";
 
 const actionSchema = z.enum(["left", "right", "jump", "slide"]);
+const RUN_EXPIRY_MS = 10 * 60 * 1000;
 const runInputSchema = z.object({
   tick: z.number().int().min(1).max(DEATH_BY_SPEED_MAX_TICKS),
   action: actionSchema,
@@ -71,6 +72,7 @@ export async function startDeathBySpeedRun() {
       season_id: season.id,
       user_id: user.id,
       seed: randomInt(1, 2_147_483_647),
+      expires_at: new Date(Date.now() + RUN_EXPIRY_MS).toISOString(),
     })
     .select("id,seed")
     .single();

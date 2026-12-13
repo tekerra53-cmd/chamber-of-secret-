@@ -17,12 +17,18 @@ import {
   type DeathBySpeedInput,
   type DeathBySpeedState,
 } from "@/lib/death-by-speed-engine";
-import { createDeathBySpeedRenderer } from "./runner-3d-scene";
+import {
+  createDeathBySpeedRenderer,
+  RUNNER_BOARDS,
+  RUNNER_CHARACTERS,
+  type RunnerBoardId,
+  type RunnerCharacterId,
+} from "./runner-3d-scene";
 
 const RUN_LIMIT_MS = DEATH_BY_SPEED_MAX_TICKS * DEATH_BY_SPEED_TICK_MS;
 
 type Hud = { score: number; hits: number; seals: number; seconds: number };
-type Phase = "ready" | "starting" | "running" | "impact" | "finished";
+type Phase = "ready" | "starting" | "running" | "paused" | "impact" | "finished";
 
 export function RunnerGame({
   seasonName,
@@ -38,12 +44,23 @@ export function RunnerGame({
   const runRef = useRef<DeathBySpeedState | null>(null);
   const runIdRef = useRef<string | null>(null);
   const finishTimerRef = useRef<number | null>(null);
+  const appearanceRef = useRef<{
+    character: RunnerCharacterId;
+    board: RunnerBoardId;
+  }>({
+    character: RUNNER_CHARACTERS[0].id,
+    board: RUNNER_BOARDS[0].id,
+  });
   const inputsRef = useRef<DeathBySpeedInput[]>([]);
   const pendingInputsRef = useRef(new Map<number, DeathBySpeedAction[]>());
   const swipeStartRef = useRef<{ pointerId: number; x: number; y: number } | null>(null);
   const phaseRef = useRef<Phase>("ready");
   const [phase, setPhase] = useState<Phase>("ready");
   const [rankedMode, setRankedMode] = useState(false);
+  const [selectedCharacter, setSelectedCharacter] = useState<RunnerCharacterId>(
+    RUNNER_CHARACTERS[0].id,
+  );
+  const [selectedBoard, setSelectedBoard] = useState<RunnerBoardId>(RUNNER_BOARDS[0].id);
   const [hud, setHud] = useState<Hud>({ score: 0, hits: 0, seals: 0, seconds: 90 });
   const [finalScore, setFinalScore] = useState<number | null>(null);
   const [personalBest, setPersonalBest] = useState(initialBest);
@@ -59,6 +76,16 @@ export function RunnerGame({
   function changePhase(next: Phase) {
     phaseRef.current = next;
     setPhase(next);
+  }
+
+  function chooseCharacter(character: RunnerCharacterId) {
+    appearanceRef.current.character = character;
+    setSelectedCharacter(character);
+  }
+
+  function chooseBoard(board: RunnerBoardId) {
+    appearanceRef.current.board = board;
+    setSelectedBoard(board);
   }
 
   function recordInput(action: DeathBySpeedAction) {
@@ -187,6 +214,17 @@ export function RunnerGame({
     return () => window.removeEventListener("keydown", exitImmersive);
   }, [isImmersive]);
 
+  useEffect(() => {
+    if (phase !== "paused") return;
+    const resumeWithKeyboard = (event: KeyboardEvent) => {
+      if (event.key.toLowerCase() !== "p" && event.key !== "Escape") return;
+      event.preventDefault();
+      changePhase("running");
+    };
+    window.addEventListener("keydown", resumeWithKeyboard);
+    return () => window.removeEventListener("keydown", resumeWithKeyboard);
+  }, [phase]);
+
   useEffect(
     () => () => {
       if (finishTimerRef.current !== null) window.clearTimeout(finishTimerRef.current);
@@ -214,7 +252,12 @@ export function RunnerGame({
     setRendererReady(true);
     const previewState = createDeathBySpeedState(1);
     const renderFrame = (now: number) => {
-      renderer?.render(runRef.current ?? previewState, now);
+      renderer?.render(
+        runRef.current ?? previewState,
+        now,
+        appearanceRef.current.character,
+        appearanceRef.current.board,
+      );
       frame = requestAnimationFrame(renderFrame);
     };
     frame = requestAnimationFrame(renderFrame);
@@ -241,6 +284,11 @@ export function RunnerGame({
 
     const onKeyDown = (event: KeyboardEvent) => {
       const key = event.key.toLowerCase();
+      if (key === "p") {
+        event.preventDefault();
+        changePhase("paused");
+        return;
+      }
       if (["arrowleft", "arrowright", "arrowup", "arrowdown", " "].includes(key)) {
         event.preventDefault();
       }
@@ -409,7 +457,20 @@ export function RunnerGame({
             <span>One collision ends the run.</span>
           </div>
         )}
-        {phase !== "running" && phase !== "impact" && (
+        {phase === "paused" && (
+          <div className="runner-pause-overlay" role="dialog" aria-modal="true" aria-label="Game paused">
+            <span className="eyebrow">Run paused</span>
+            <h3>Catch your breath.</h3>
+            <p>
+              Your game timer is stopped. Press P or Escape to resume.
+              {rankedMode && " Ranked runs expire after 10 minutes."}
+            </p>
+            <button className="button" onClick={() => changePhase("running")} type="button">
+              Resume run
+            </button>
+          </div>
+        )}
+        {phase !== "running" && phase !== "paused" && phase !== "impact" && (
           <div className="runner-overlay">
             {phase === "ready" ? (
               <>
@@ -468,8 +529,59 @@ export function RunnerGame({
             )}
           </div>
         )}
+        {phase === "running" && (
+          <button
+            aria-label="Pause run"
+            className="runner-pause-button"
+            onClick={() => changePhase("paused")}
+            type="button"
+          >
+            Pause
+          </button>
+        )}
       </div>
 
+      {(phase === "ready" || phase === "finished") && (
+        <div className="runner-loadout">
+          <div className="runner-loadout-group">
+            <span className="runner-loadout-label">Choose your runner</span>
+            <div className="runner-loadout-options" role="group" aria-label="Choose your runner">
+              {RUNNER_CHARACTERS.map((character) => (
+                <button
+                  aria-pressed={selectedCharacter === character.id}
+                  className={`runner-choice${selectedCharacter === character.id ? " selected" : ""}`}
+                  key={character.id}
+                  onClick={() => chooseCharacter(character.id)}
+                  type="button"
+                >
+                  <i className="runner-choice-swatch" style={{ backgroundColor: character.outfit }} />
+                  <span>{character.name}<small>{character.title}</small></span>
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="runner-loadout-group">
+            <span className="runner-loadout-label">Choose your snowboard</span>
+            <div className="runner-loadout-options" role="group" aria-label="Choose your snowboard">
+              {RUNNER_BOARDS.map((board) => (
+                <button
+                  aria-pressed={selectedBoard === board.id}
+                  className={`runner-choice runner-board-choice${selectedBoard === board.id ? " selected" : ""}`}
+                  key={board.id}
+                  onClick={() => chooseBoard(board.id)}
+                  type="button"
+                >
+                  <i
+                    className="runner-board-swatch"
+                    style={{ backgroundColor: board.color, borderColor: board.accent }}
+                  />
+                  <span>{board.name}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
       <div className="runner-hazard-guide" aria-label="Obstacle guide">
         <span><i className="runner-hazard-dot dodge" />RED BLOCK <strong>DODGE</strong></span>
         <span><i className="runner-hazard-dot jump" />ORANGE BARRIER <strong>JUMP</strong></span>
@@ -484,6 +596,7 @@ export function RunnerGame({
       </div>
       <p className="runner-help">
         Phone: swipe on the game screen. Keyboard: ← / → or A / D to move, ↑ / Space to jump, ↓ / S to slide.
+        Press P to pause.
         One collision ends the run; otherwise survive for 90 seconds.
         Results are replay-verified before they count on the seasonal board.
       </p>

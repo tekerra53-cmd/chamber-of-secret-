@@ -14,13 +14,67 @@ const SEGMENT_LENGTH = 24;
 const SEGMENT_COUNT = 8;
 const TRACK_LENGTH = SEGMENT_LENGTH * SEGMENT_COUNT;
 
+export const RUNNER_CHARACTERS = [
+  {
+    id: "scout",
+    name: "Asha",
+    title: "Jungle Scout",
+    outfit: "#9a4033",
+    cloak: "#702f29",
+    leather: "#493126",
+    skin: "#bd805b",
+    hair: "#211815",
+    accent: "#d6ad61",
+    headwear: "band",
+    build: 0.94,
+  },
+  {
+    id: "guardian",
+    name: "Koa",
+    title: "Temple Guardian",
+    outfit: "#315762",
+    cloak: "#263f49",
+    leather: "#34302a",
+    skin: "#8d5d42",
+    hair: "#191716",
+    accent: "#d3ad69",
+    headwear: "helmet",
+    build: 1.08,
+  },
+  {
+    id: "wayfinder",
+    name: "Nima",
+    title: "Sun Wayfinder",
+    outfit: "#697640",
+    cloak: "#4b5a31",
+    leather: "#49372b",
+    skin: "#d29a70",
+    hair: "#38231d",
+    accent: "#d59b49",
+    headwear: "hood",
+    build: 0.98,
+  },
+] as const;
+export type RunnerCharacterId = (typeof RUNNER_CHARACTERS)[number]["id"];
+
+export const RUNNER_BOARDS = [
+  { id: "sunfire", name: "Sunfire", color: "#c94732", accent: "#f2c56b" },
+  { id: "jade", name: "Jade Fang", color: "#2c756b", accent: "#d6c06c" },
+  { id: "moonstone", name: "Moonstone", color: "#415c91", accent: "#c4d8ec" },
+] as const;
+export type RunnerBoardId = (typeof RUNNER_BOARDS)[number]["id"];
+
 type RunnerVisual = {
   root: THREE.Group;
+  body: THREE.Group;
   leftArm: THREE.Group;
   rightArm: THREE.Group;
   leftLeg: THREE.Group;
   rightLeg: THREE.Group;
   tunic: THREE.MeshStandardMaterial;
+  board: THREE.Group;
+  boardMaterial: THREE.MeshStandardMaterial;
+  boardAccentMaterial: THREE.MeshStandardMaterial;
 };
 
 function box(
@@ -130,44 +184,82 @@ function createSkyTexture() {
 
 function createRunner(
   scene: THREE.Scene,
-  materials: {
-    outfit: THREE.MeshStandardMaterial;
-    leather: THREE.MeshStandardMaterial;
-    skin: THREE.MeshStandardMaterial;
-    gold: THREE.MeshStandardMaterial;
-    hair: THREE.MeshStandardMaterial;
-  },
+  character: (typeof RUNNER_CHARACTERS)[number],
 ): RunnerVisual {
+  const materials = {
+    outfit: new THREE.MeshStandardMaterial({ color: character.outfit, roughness: 0.82 }),
+    cloak: new THREE.MeshStandardMaterial({ color: character.cloak, roughness: 0.9 }),
+    leather: new THREE.MeshStandardMaterial({ color: character.leather, roughness: 0.9 }),
+    skin: new THREE.MeshStandardMaterial({ color: character.skin, roughness: 0.86 }),
+    hair: new THREE.MeshStandardMaterial({ color: character.hair, roughness: 0.96 }),
+    accent: new THREE.MeshStandardMaterial({
+      color: character.accent,
+      metalness: 0.34,
+      roughness: 0.52,
+    }),
+  };
   const root = new THREE.Group();
   scene.add(root);
+  const body = new THREE.Group();
+  body.scale.x = character.build;
+  root.add(body);
 
   cylinder(
-    root,
+    body,
     new THREE.CylinderGeometry(0.24, 0.36, 0.82, 8),
     materials.outfit,
     [0, 1.2, 0],
   );
-  box(root, new THREE.BoxGeometry(0.72, 0.12, 0.4), materials.gold, [0, 0.94, 0]);
+  box(body, new THREE.BoxGeometry(0.72, 0.12, 0.4), materials.accent, [0, 0.94, 0]);
+  const sash = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.78, 0.055), materials.accent);
+  sash.position.set(0.11, 1.25, -0.22);
+  sash.rotation.z = 0.34;
+  body.add(sash);
 
   const head = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 10), materials.skin);
   head.position.set(0, 1.84, 0);
-  root.add(head);
+  body.add(head);
   const hair = new THREE.Mesh(new THREE.SphereGeometry(0.235, 10, 8), materials.hair);
   hair.scale.set(1, 0.72, 1.12);
   hair.position.set(0, 1.95, 0.025);
-  root.add(hair);
+  body.add(hair);
   const hairTail = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.36, 6), materials.hair);
   hairTail.rotation.x = Math.PI / 2;
   hairTail.position.set(0, 1.76, 0.26);
-  root.add(hairTail);
+  body.add(hairTail);
+
+  if (character.headwear === "band") {
+    const headband = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.045, 6, 12), materials.accent);
+    headband.rotation.x = Math.PI / 2;
+    headband.position.y = 1.91;
+    body.add(headband);
+  } else if (character.headwear === "helmet") {
+    const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.26, 10, 8), materials.accent);
+    helmet.scale.set(1, 0.55, 1.08);
+    helmet.position.set(0, 2.01, 0.015);
+    body.add(helmet);
+    box(body, new THREE.BoxGeometry(0.52, 0.09, 0.32), materials.accent, [0, 1.91, -0.02]);
+  } else {
+    const hood = new THREE.Mesh(new THREE.SphereGeometry(0.29, 10, 8), materials.cloak);
+    hood.scale.set(1, 1.12, 1.16);
+    hood.position.set(0, 1.94, 0.035);
+    body.add(hood);
+    const faceOpening = new THREE.Mesh(
+      new THREE.SphereGeometry(0.2, 10, 8),
+      materials.skin,
+    );
+    faceOpening.scale.set(0.82, 0.84, 0.55);
+    faceOpening.position.set(0, 1.83, -0.11);
+    body.add(faceOpening);
+  }
 
   const cape = new THREE.Mesh(
     new THREE.ConeGeometry(0.4, 0.78, 4, 1, true),
-    materials.outfit,
+    materials.cloak,
   );
   cape.rotation.z = Math.PI;
   cape.position.set(0, 0.92, 0.2);
-  root.add(cape);
+  body.add(cape);
 
   const makeLimb = (x: number, y: number, length: number, radius: number, material: THREE.Material) => {
     const pivot = new THREE.Group();
@@ -181,7 +273,7 @@ function createRunner(
     const joint = new THREE.Mesh(new THREE.SphereGeometry(radius, 8, 6), material);
     joint.position.y = -length;
     pivot.add(joint);
-    root.add(pivot);
+    body.add(pivot);
     return pivot;
   };
 
@@ -192,12 +284,38 @@ function createRunner(
 
   for (const x of [-0.17, 0.17]) {
     const boot = new THREE.Mesh(new THREE.BoxGeometry(0.29, 0.16, 0.42), materials.hair);
-    boot.position.set(x, 0.08, -0.08);
-    root.add(boot);
-    const cuff = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.12, 0.27), materials.gold);
+    boot.position.set(x, 0.25, -0.08);
+    body.add(boot);
+    const cuff = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.12, 0.27), materials.accent);
     cuff.position.set(x, 0.65, 0);
-    root.add(cuff);
+    body.add(cuff);
   }
+
+  const board = new THREE.Group();
+  const boardMaterial = new THREE.MeshStandardMaterial({
+    color: RUNNER_BOARDS[0].color,
+    roughness: 0.45,
+    metalness: 0.16,
+  });
+  const boardAccentMaterial = new THREE.MeshStandardMaterial({
+    color: RUNNER_BOARDS[0].accent,
+    emissive: RUNNER_BOARDS[0].accent,
+    emissiveIntensity: 0.18,
+    roughness: 0.42,
+  });
+  const deck = new THREE.Mesh(
+    new THREE.CapsuleGeometry(0.14, 1.48, 5, 10),
+    boardMaterial,
+  );
+  deck.rotation.z = -Math.PI / 2;
+  deck.position.y = 0.13;
+  board.add(deck);
+  box(board, new THREE.BoxGeometry(1.2, 0.035, 0.05), boardAccentMaterial, [0, 0.27, 0]);
+  for (const x of [-0.35, 0.35]) {
+    box(board, new THREE.BoxGeometry(0.22, 0.12, 0.3), materials.leather, [x, 0.27, 0]);
+    box(board, new THREE.BoxGeometry(0.24, 0.025, 0.31), boardAccentMaterial, [x, 0.34, 0]);
+  }
+  root.add(board);
 
   const shadow = new THREE.Mesh(
     new THREE.CircleGeometry(0.8, 24),
@@ -207,7 +325,18 @@ function createRunner(
   shadow.position.y = 0.015;
   scene.add(shadow);
   root.userData.shadow = shadow;
-  return { root, leftArm, rightArm, leftLeg, rightLeg, tunic: materials.outfit };
+  return {
+    root,
+    body,
+    leftArm,
+    rightArm,
+    leftLeg,
+    rightLeg,
+    tunic: materials.outfit,
+    board,
+    boardMaterial,
+    boardAccentMaterial,
+  };
 }
 
 function addTempleColumn(parent: THREE.Object3D, x: number, materials: Record<string, THREE.Material>) {
@@ -502,14 +631,16 @@ export function createDeathBySpeedRenderer(container: HTMLDivElement) {
     jump: createHazardSign("JUMP", "#c56b1f"),
     slide: createHazardSign("SLIDE", "#176d9c"),
   };
-  const runnerMaterials = {
-    outfit: new THREE.MeshStandardMaterial({ color: "#8e392d", roughness: 0.82 }),
-    leather: new THREE.MeshStandardMaterial({ color: "#4b3426", roughness: 0.9 }),
-    skin: new THREE.MeshStandardMaterial({ color: "#bd8b62", roughness: 0.88 }),
-    gold: new THREE.MeshStandardMaterial({ color: "#c5a45e", metalness: 0.4, roughness: 0.55 }),
-    hair: new THREE.MeshStandardMaterial({ color: "#211a16", roughness: 0.95 }),
-  };
-  const runner = createRunner(scene, runnerMaterials);
+  const runners = new Map<RunnerCharacterId, RunnerVisual>();
+  for (const [index, character] of RUNNER_CHARACTERS.entries()) {
+    const runner = createRunner(scene, character);
+    const visible = index === 0;
+    runner.root.visible = visible;
+    (runner.root.userData.shadow as THREE.Mesh).visible = visible;
+    runners.set(character.id, runner);
+  }
+  const defaultRunner = runners.get(RUNNER_CHARACTERS[0].id);
+  if (!defaultRunner) throw new Error("Could not create the default runner character.");
 
   const roadTexture = createRoadTexture();
   const roadMaterial = new THREE.MeshStandardMaterial({
@@ -567,7 +698,12 @@ export function createDeathBySpeedRenderer(container: HTMLDivElement) {
   observer.observe(container);
   resize();
 
-  function render(state: DeathBySpeedState, nowMs: number) {
+  function render(
+    state: DeathBySpeedState,
+    nowMs: number,
+    characterId: RunnerCharacterId,
+    boardId: RunnerBoardId,
+  ) {
     const delta = previousRenderMs === 0 ? 1 / 60 : Math.min((nowMs - previousRenderMs) / 1000, 0.05);
     previousRenderMs = nowMs;
     const elapsedMs = state.tick * DEATH_BY_SPEED_TICK_MS;
@@ -596,6 +732,19 @@ export function createDeathBySpeedRenderer(container: HTMLDivElement) {
       }
     }
 
+    const runner = runners.get(characterId) ?? defaultRunner;
+    if (!runner) throw new Error("Could not find the selected runner character.");
+    for (const [id, visual] of runners) {
+      const visible = id === characterId;
+      visual.root.visible = visible;
+      (visual.root.userData.shadow as THREE.Mesh).visible = visible;
+      if (!visible) visual.tunic.emissive.set("#000000");
+    }
+    const boardStyle = RUNNER_BOARDS.find((board) => board.id === boardId) ?? RUNNER_BOARDS[0];
+    runner.boardMaterial.color.set(boardStyle.color);
+    runner.boardAccentMaterial.color.set(boardStyle.accent);
+    runner.boardAccentMaterial.emissive.set(boardStyle.accent);
+
     const laneX = (state.lane - 1) * LANE_SPACING;
     runner.root.position.x = THREE.MathUtils.damp(runner.root.position.x, laneX, 12, delta);
     runner.root.position.z = PLAYER_Z;
@@ -607,7 +756,8 @@ export function createDeathBySpeedRenderer(container: HTMLDivElement) {
     } else {
       runner.root.position.y = -impact * 0.16;
     }
-    runner.root.scale.y = isSliding ? 0.48 : 1 - impact * 0.18;
+    runner.body.scale.y = isSliding ? 0.48 : 1 - impact * 0.18;
+    runner.board.rotation.z = isJumping ? Math.sin(motion * 2) * 0.12 : 0;
     runner.root.rotation.x = -impact * 0.48;
     runner.root.rotation.z = Math.sin(nowMs * 0.06) * impact * 0.36;
     const stride = motion * 1.8;
