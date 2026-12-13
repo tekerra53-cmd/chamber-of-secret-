@@ -309,8 +309,20 @@ function createTempleSegment(materials: Record<string, THREE.Material>, index: n
   return { group: segment, torches };
 }
 
-function createHazard(kind: DeathBySpeedHazard["kind"], materials: Record<string, THREE.Material>) {
+function createHazard(
+  kind: DeathBySpeedHazard["kind"],
+  materials: Record<string, THREE.Material>,
+  signs: Record<DeathBySpeedHazard["kind"], THREE.Material>,
+) {
   const group = new THREE.Group();
+  const addSign = (height: number) => {
+    const plaque = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.72, 0.16), materials.goldDark);
+    plaque.position.set(0, height, 0.31);
+    group.add(plaque);
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(1.78, 0.6), signs[kind]);
+    sign.position.set(0, height, 0.405);
+    group.add(sign);
+  };
   if (kind === "block") {
     const stone = new THREE.Mesh(new THREE.DodecahedronGeometry(0.82, 0), materials.rock);
     stone.scale.set(1.18, 0.82, 0.92);
@@ -319,6 +331,7 @@ function createHazard(kind: DeathBySpeedHazard["kind"], materials: Record<string
     const rune = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.1, 0.08), materials.rune);
     rune.position.set(0, 0.62, 0.75);
     group.add(rune);
+    addSign(1.82);
   } else if (kind === "jump") {
     const barrier = new THREE.Mesh(
       new THREE.CylinderGeometry(0.19, 0.22, 2.15, 8),
@@ -332,9 +345,10 @@ function createHazard(kind: DeathBySpeedHazard["kind"], materials: Record<string
       support.position.set(x, 0.28, 0);
       group.add(support);
     }
-    const warning = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.1, 0.08), materials.rune);
+    const warning = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.1, 0.08), materials.jumpWarn);
     warning.position.set(0, 0.72, 0.18);
     group.add(warning);
+    addSign(1.55);
   } else {
     for (const x of [-0.92, 0.92]) {
       const post = new THREE.Mesh(new THREE.BoxGeometry(0.22, 1.7, 0.32), materials.stone);
@@ -344,11 +358,33 @@ function createHazard(kind: DeathBySpeedHazard["kind"], materials: Record<string
     const beam = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.38, 0.55), materials.stoneLight);
     beam.position.y = 1.78;
     group.add(beam);
-    const carving = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.1, 0.07), materials.goldDark);
+    const carving = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.1, 0.07), materials.slideWarn);
     carving.position.set(0, 1.78, 0.3);
     group.add(carving);
+    addSign(2.62);
   }
   return group;
+}
+
+function createHazardSign(label: string, color: string) {
+  const canvas = document.createElement("canvas");
+  canvas.width = 512;
+  canvas.height = 160;
+  const context = canvas.getContext("2d");
+  if (!context) throw new Error("Could not create the obstacle warning signs.");
+  context.fillStyle = color;
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  context.strokeStyle = "#fff2ce";
+  context.lineWidth = 10;
+  context.strokeRect(7, 7, canvas.width - 14, canvas.height - 14);
+  context.fillStyle = "#fff8e9";
+  context.font = "900 82px Arial, sans-serif";
+  context.textAlign = "center";
+  context.textBaseline = "middle";
+  context.fillText(label, canvas.width / 2, canvas.height / 2 + 5);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return new THREE.MeshBasicMaterial({ map: texture, side: THREE.DoubleSide, toneMapped: false });
 }
 
 function createPickup(materials: Record<string, THREE.Material>) {
@@ -440,8 +476,10 @@ export function createDeathBySpeedRenderer(container: HTMLDivElement) {
       roughness: 0.4,
     }),
     glow: new THREE.MeshBasicMaterial({ color: "#ffb84d", transparent: true, opacity: 0.18, depthWrite: false }),
-    rock: new THREE.MeshStandardMaterial({ color: "#77694f", roughness: 1, flatShading: true }),
+    rock: new THREE.MeshStandardMaterial({ color: "#8c382e", roughness: 1, flatShading: true }),
     rune: new THREE.MeshStandardMaterial({ color: "#a34631", emissive: "#47140d", emissiveIntensity: 0.8 }),
+    jumpWarn: new THREE.MeshStandardMaterial({ color: "#ed8b2f", emissive: "#73310d", emissiveIntensity: 0.9 }),
+    slideWarn: new THREE.MeshStandardMaterial({ color: "#46a6d8", emissive: "#145273", emissiveIntensity: 1.1 }),
     seal: new THREE.MeshStandardMaterial({
       color: "#ffdb70",
       emissive: "#f6a82f",
@@ -458,6 +496,11 @@ export function createDeathBySpeedRenderer(container: HTMLDivElement) {
     }),
     ground: new THREE.MeshStandardMaterial({ color: "#1c2a1c", roughness: 1 }),
     lane: new THREE.MeshStandardMaterial({ color: "#a68a55", emissive: "#45351a", emissiveIntensity: 0.4 }),
+  };
+  const hazardSigns = {
+    block: createHazardSign("DODGE", "#a9342a"),
+    jump: createHazardSign("JUMP", "#c56b1f"),
+    slide: createHazardSign("SLIDE", "#176d9c"),
   };
   const runnerMaterials = {
     outfit: new THREE.MeshStandardMaterial({ color: "#8e392d", roughness: 0.82 }),
@@ -508,6 +551,9 @@ export function createDeathBySpeedRenderer(container: HTMLDivElement) {
   const hazards = new Map<DeathBySpeedHazard, THREE.Group>();
   const pickups = new Map<DeathBySpeedPickup, THREE.Group>();
   let previousRenderMs = 0;
+  let lastHitAtMs = -10000;
+  let hitStartedAtMs = Number.NEGATIVE_INFINITY;
+  let cameraTrackX = 0;
 
   const resize = () => {
     const width = container.clientWidth;
@@ -528,6 +574,12 @@ export function createDeathBySpeedRenderer(container: HTMLDivElement) {
     const elapsedSeconds = elapsedMs / 1000;
     const travel = elapsedTravelDistance(elapsedSeconds);
     const motion = elapsedSeconds * 11 + (nowMs / 1000) * 0.25;
+    if (state.lastHitAtMs > lastHitAtMs) {
+      lastHitAtMs = state.lastHitAtMs;
+      hitStartedAtMs = nowMs;
+    }
+    const hitAgeMs = nowMs - hitStartedAtMs;
+    const impact = hitAgeMs >= 0 && hitAgeMs < 950 ? Math.exp(-hitAgeMs / 370) : 0;
 
     roadTexture.offset.y = (travel / 4) % 1;
     for (const segment of segments) {
@@ -551,23 +603,26 @@ export function createDeathBySpeedRenderer(container: HTMLDivElement) {
     const isSliding = state.action === "slide" && state.actionUntilMs > elapsedMs;
     if (isJumping) {
       const progress = 1 - (state.actionUntilMs - elapsedMs) / 650;
-      runner.root.position.y = Math.sin(Math.PI * progress) * 1.85;
+      runner.root.position.y = Math.sin(Math.PI * progress) * 1.85 - impact * 0.16;
     } else {
-      runner.root.position.y = 0;
+      runner.root.position.y = -impact * 0.16;
     }
-    runner.root.scale.y = isSliding ? 0.48 : 1;
+    runner.root.scale.y = isSliding ? 0.48 : 1 - impact * 0.18;
+    runner.root.rotation.x = -impact * 0.48;
+    runner.root.rotation.z = Math.sin(nowMs * 0.06) * impact * 0.36;
     const stride = motion * 1.8;
     const runSwing = isSliding ? 0.08 : isJumping ? 0.18 : Math.sin(stride) * 0.62;
     runner.leftArm.rotation.x = -runSwing;
     runner.rightArm.rotation.x = runSwing;
     runner.leftLeg.rotation.x = runSwing;
     runner.rightLeg.rotation.x = -runSwing;
-    const hurt = elapsedMs - state.lastHitAtMs < 700;
-    runner.tunic.emissive.set(hurt ? "#8f1b12" : "#000000");
+    runner.tunic.emissive.set(impact > 0.03 ? "#b51e12" : "#000000");
     const shadow = runner.root.userData.shadow as THREE.Mesh;
     shadow.position.x = runner.root.position.x;
     shadow.scale.setScalar(isJumping ? 0.72 : 1);
-    camera.position.x = THREE.MathUtils.damp(camera.position.x, runner.root.position.x * 0.14, 3, delta);
+    cameraTrackX = THREE.MathUtils.damp(cameraTrackX, runner.root.position.x * 0.14, 3, delta);
+    camera.position.x = cameraTrackX + Math.sin(nowMs * 0.08) * impact * 0.28;
+    camera.position.y = 5.3 + Math.cos(nowMs * 0.065) * impact * 0.12;
     camera.lookAt(runner.root.position.x * 0.1, 1.05, -20);
 
     const activeHazards = new Set(state.hazards);
@@ -580,7 +635,7 @@ export function createDeathBySpeedRenderer(container: HTMLDivElement) {
     for (const hazard of state.hazards) {
       let group = hazards.get(hazard);
       if (!group) {
-        group = createHazard(hazard.kind, materials);
+        group = createHazard(hazard.kind, materials, hazardSigns);
         hazards.set(hazard, group);
         scene.add(group);
       }
@@ -623,7 +678,10 @@ export function createDeathBySpeedRenderer(container: HTMLDivElement) {
       if (!(object instanceof THREE.Mesh)) return;
       object.geometry.dispose();
       const objectMaterials = Array.isArray(object.material) ? object.material : [object.material];
-      for (const material of objectMaterials) material.dispose();
+      for (const material of objectMaterials) {
+        if (material instanceof THREE.MeshBasicMaterial && material.map) material.map.dispose();
+        material.dispose();
+      }
     });
     roadTexture.dispose();
     skyTexture.dispose();

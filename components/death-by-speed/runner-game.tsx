@@ -8,6 +8,7 @@ import {
 } from "@/app/games/death-by-speed/actions";
 import {
   createDeathBySpeedState,
+  DEATH_BY_SPEED_MAX_HITS,
   DEATH_BY_SPEED_MAX_INPUTS,
   DEATH_BY_SPEED_MAX_TICKS,
   DEATH_BY_SPEED_TICK_MS,
@@ -21,7 +22,7 @@ import { createDeathBySpeedRenderer } from "./runner-3d-scene";
 const RUN_LIMIT_MS = DEATH_BY_SPEED_MAX_TICKS * DEATH_BY_SPEED_TICK_MS;
 
 type Hud = { score: number; hits: number; seals: number; seconds: number };
-type Phase = "ready" | "starting" | "running" | "finished";
+type Phase = "ready" | "starting" | "running" | "impact" | "finished";
 
 export function RunnerGame({
   seasonName,
@@ -32,9 +33,11 @@ export function RunnerGame({
   initialBest: number;
   rankedAvailable: boolean;
 }) {
+  const panelRef = useRef<HTMLElement>(null);
   const sceneRef = useRef<HTMLDivElement>(null);
   const runRef = useRef<DeathBySpeedState | null>(null);
   const runIdRef = useRef<string | null>(null);
+  const finishTimerRef = useRef<number | null>(null);
   const inputsRef = useRef<DeathBySpeedInput[]>([]);
   const pendingInputsRef = useRef(new Map<number, DeathBySpeedAction[]>());
   const swipeStartRef = useRef<{ pointerId: number; x: number; y: number } | null>(null);
@@ -47,6 +50,10 @@ export function RunnerGame({
   const [saveMessage, setSaveMessage] = useState("");
   const [rendererReady, setRendererReady] = useState(false);
   const [rendererError, setRendererError] = useState("");
+  const [fullscreenSupported, setFullscreenSupported] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [isImmersive, setIsImmersive] = useState(false);
+  const [fullscreenError, setFullscreenError] = useState("");
   const router = useRouter();
 
   function changePhase(next: Phase) {
@@ -56,7 +63,12 @@ export function RunnerGame({
 
   function recordInput(action: DeathBySpeedAction) {
     const state = runRef.current;
-    if (!state || phaseRef.current !== "running" || inputsRef.current.length >= DEATH_BY_SPEED_MAX_INPUTS) {
+    if (
+      !state ||
+      state.finished ||
+      phaseRef.current !== "running" ||
+      inputsRef.current.length >= DEATH_BY_SPEED_MAX_INPUTS
+    ) {
       return;
     }
     const tick = state.tick + 1;
@@ -94,6 +106,10 @@ export function RunnerGame({
   }
 
   async function startRun() {
+    if (finishTimerRef.current !== null) {
+      window.clearTimeout(finishTimerRef.current);
+      finishTimerRef.current = null;
+    }
     changePhase("starting");
     setSaveMessage("");
     setFinalScore(null);
@@ -120,6 +136,63 @@ export function RunnerGame({
       changePhase("ready");
     }
   }
+
+  async function toggleFullscreen() {
+    const panel = panelRef.current;
+    if (!panel) return;
+    setFullscreenError("");
+    if (isImmersive && document.fullscreenElement !== panel) {
+      setIsImmersive(false);
+      return;
+    }
+    if (!fullscreenSupported) {
+      setIsImmersive((current) => !current);
+      return;
+    }
+    try {
+      if (document.fullscreenElement === panel) {
+        await document.exitFullscreen();
+      } else {
+        if (document.fullscreenElement) await document.exitFullscreen();
+        await panel.requestFullscreen();
+      }
+    } catch (error) {
+      setFullscreenError(
+        error instanceof Error ? error.message : "Could not switch to full screen.",
+      );
+      setIsImmersive(true);
+    }
+  }
+
+  useEffect(() => {
+    const panel = panelRef.current;
+    if (!panel) return;
+    const updateFullscreen = () => {
+      setIsFullscreen(document.fullscreenElement === panel);
+    };
+    setFullscreenSupported(
+      document.fullscreenEnabled && typeof panel.requestFullscreen === "function",
+    );
+    updateFullscreen();
+    document.addEventListener("fullscreenchange", updateFullscreen);
+    return () => document.removeEventListener("fullscreenchange", updateFullscreen);
+  }, []);
+
+  useEffect(() => {
+    if (!isImmersive) return;
+    const exitImmersive = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setIsImmersive(false);
+    };
+    window.addEventListener("keydown", exitImmersive);
+    return () => window.removeEventListener("keydown", exitImmersive);
+  }, [isImmersive]);
+
+  useEffect(
+    () => () => {
+      if (finishTimerRef.current !== null) window.clearTimeout(finishTimerRef.current);
+    },
+    [],
+  );
 
   useEffect(() => {
     const sceneElement = sceneRef.current;
@@ -255,7 +328,23 @@ export function RunnerGame({
       }
 
       if (gameState.finished) {
-        void verifyRun();
+        if (gameState.hits > 0) {
+          setHud({
+            score: gameState.score,
+            hits: gameState.hits,
+            seals: gameState.seals,
+            seconds: Math.ceil(
+              (RUN_LIMIT_MS - gameState.tick * DEATH_BY_SPEED_TICK_MS) / 1000,
+            ),
+          });
+          changePhase("impact");
+          finishTimerRef.current = window.setTimeout(() => {
+            finishTimerRef.current = null;
+            void verifyRun();
+          }, 950);
+        } else {
+          void verifyRun();
+        }
         return;
       }
       frame = requestAnimationFrame(tick);
@@ -270,7 +359,11 @@ export function RunnerGame({
   }, [phase, rankedMode, router]);
 
   return (
-    <section className="runner-panel" aria-label="Death by Speed arcade game">
+    <section
+      ref={panelRef}
+      className={`runner-panel${isImmersive ? " is-immersive" : ""}`}
+      aria-label="Death by Speed arcade game"
+    >
       <div className="runner-heading">
         <div>
           <span className="eyebrow">{seasonName}</span>
@@ -279,7 +372,7 @@ export function RunnerGame({
         <div className="runner-hud" aria-live="polite">
           <span>Score <strong>{finalScore ?? hud.score}</strong></span>
           <span>Seals <strong>{hud.seals}</strong></span>
-          <span>Hits <strong>{hud.hits}/3</strong></span>
+          <span>Hits <strong>{hud.hits}/{DEATH_BY_SPEED_MAX_HITS}</strong></span>
           <span>
             Time <strong>{Math.floor(hud.seconds / 60)}:{(hud.seconds % 60).toString().padStart(2, "0")}</strong>
           </span>
@@ -288,6 +381,14 @@ export function RunnerGame({
       </div>
 
       <div className="runner-stage">
+        <button
+          aria-label={isFullscreen || isImmersive ? "Exit full screen" : "Enter full screen"}
+          className="runner-fullscreen-button"
+          onClick={() => void toggleFullscreen()}
+          type="button"
+        >
+          {isFullscreen || isImmersive ? "Exit full screen" : "Full screen"}
+        </button>
         <div
           aria-label="Three-dimensional endless runner. Swipe left or right to change lanes, swipe up to jump, and swipe down to slide. Keyboard controls are also available."
           className="runner-canvas"
@@ -301,13 +402,20 @@ export function RunnerGame({
           tabIndex={0}
         />
         {rendererError && <p className="runner-renderer-error" role="alert">{rendererError}</p>}
-        {phase !== "running" && (
+        {fullscreenError && <p className="runner-fullscreen-error" role="status">{fullscreenError}</p>}
+        {phase === "impact" && (
+          <div className="runner-impact-overlay" role="alert">
+            <strong>HIT! RUN OVER</strong>
+            <span>One collision ends the run.</span>
+          </div>
+        )}
+        {phase !== "running" && phase !== "impact" && (
           <div className="runner-overlay">
             {phase === "ready" ? (
               <>
                 <span className="eyebrow">Survive the rush</span>
-                <h3>Three lanes. Three hits. No mercy.</h3>
-                <p>Dodge stone traps, leap fallen barriers, duck under temple gates, and collect seals.</p>
+                <h3>Three lanes. One hit ends the run.</h3>
+                <p>Dodge red blocks by changing lanes. Jump orange barriers. Slide under blue gates.</p>
                 <div className="runner-mode-picker" role="group" aria-label="Run type">
                   <button
                     className={!rankedMode ? "selected" : ""}
@@ -362,6 +470,12 @@ export function RunnerGame({
         )}
       </div>
 
+      <div className="runner-hazard-guide" aria-label="Obstacle guide">
+        <span><i className="runner-hazard-dot dodge" />RED BLOCK <strong>DODGE</strong></span>
+        <span><i className="runner-hazard-dot jump" />ORANGE BARRIER <strong>JUMP</strong></span>
+        <span><i className="runner-hazard-dot slide" />BLUE GATE <strong>SLIDE</strong></span>
+        <span className="runner-hazard-rule">Any collision ends the run.</span>
+      </div>
       <div className="runner-swipe-hint">
         <span>SWIPE</span>
         <strong>← →</strong> change lanes
@@ -370,7 +484,7 @@ export function RunnerGame({
       </div>
       <p className="runner-help">
         Phone: swipe on the game screen. Keyboard: ← / → or A / D to move, ↑ / Space to jump, ↓ / S to slide.
-        Runs end after three hits or 90 seconds.
+        One collision ends the run; otherwise survive for 90 seconds.
         Results are replay-verified before they count on the seasonal board.
       </p>
     </section>

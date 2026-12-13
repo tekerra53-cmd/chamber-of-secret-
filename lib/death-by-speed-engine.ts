@@ -1,6 +1,7 @@
 export const DEATH_BY_SPEED_TICK_MS = 1000 / 60;
 export const DEATH_BY_SPEED_MAX_TICKS = 5400;
 export const DEATH_BY_SPEED_MAX_INPUTS = 1000;
+export const DEATH_BY_SPEED_MAX_HITS = 1;
 
 export type DeathBySpeedAction = "left" | "right" | "jump" | "slide";
 export type DeathBySpeedHazardKind = "block" | "jump" | "slide";
@@ -141,6 +142,8 @@ export function stepDeathBySpeed(
 
   state.score =
     Math.floor(elapsedMs / 100) + state.seals * 100 + state.dodges * 25;
-  state.finished = state.hits >= 3 || elapsedMs >= DEATH_BY_SPEED_MAX_TICKS * DEATH_BY_SPEED_TICK_MS;
+  state.finished =
+    state.hits >= DEATH_BY_SPEED_MAX_HITS ||
+    elapsedMs >= DEATH_BY_SPEED_MAX_TICKS * DEATH_BY_SPEED_TICK_MS;
   return state;
 }

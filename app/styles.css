@@ -311,7 +311,13 @@ h1,h2,h3,.brand{font-family:Cinzel,Georgia,serif}
 .runner-canvas{position:relative;display:block;width:100%;aspect-ratio:8/5;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
 .runner-canvas canvas{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:none}
 .runner-canvas:focus-visible{outline:2px solid var(--antique-gold);outline-offset:-3px}
+.runner-fullscreen-button{position:absolute;z-index:4;top:10px;right:10px;min-height:38px;padding:8px 12px;border:1px solid rgba(226,194,127,.72);border-radius:3px;background:rgba(9,10,9,.82);color:var(--bone);font-size:10px;font-weight:700;letter-spacing:.5px;cursor:pointer}
+.runner-fullscreen-error{position:absolute;z-index:4;top:54px;right:10px;max-width:260px;margin:0;padding:7px 9px;border:1px solid #9a5142;background:rgba(30,10,8,.92);color:#ffd2c6;font-size:10px}
 .runner-overlay{position:absolute;z-index:2;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:20px;text-align:center;background:radial-gradient(ellipse at center,rgba(12,13,11,.76),rgba(4,5,5,.88))}
+.runner-impact-overlay{position:absolute;z-index:2;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;pointer-events:none;background:radial-gradient(ellipse at center,rgba(147,19,12,.26),rgba(104,5,5,.5));animation:runner-impact-flash .18s ease-in-out 4 alternate}
+.runner-impact-overlay strong{color:#fff0dd;font:clamp(28px,6vw,48px) Cinzel,Georgia,serif;letter-spacing:2px;text-shadow:0 2px 18px #ee3c24}
+.runner-impact-overlay span{color:#ffe0cb;font-size:12px;font-weight:700}
+@keyframes runner-impact-flash{from{background-color:rgba(255,32,14,.08)}to{background-color:rgba(255,32,14,.38)}}
 .runner-renderer-error{position:absolute;z-index:3;top:8px;left:8px;right:8px;margin:0;padding:8px;border:1px solid #9a5142;background:rgba(30,10,8,.92);color:#ffd2c6;font-size:11px;text-align:center}
 .runner-overlay h3{margin:0;color:var(--bone);font:clamp(20px,4vw,30px) Cinzel,Georgia,serif;text-shadow:0 2px 14px rgba(228,184,100,.32)}
 .runner-overlay p{max-width:520px;margin:0 0 4px;color:#d0c3aa;font-size:12px;line-height:1.6}
@@ -319,10 +325,23 @@ h1,h2,h3,.brand{font-family:Cinzel,Georgia,serif}
 .runner-swipe-hint{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:9px;margin:11px 0 0;padding:9px;border:1px solid rgba(185,163,106,.2);background:rgba(13,13,11,.7);color:#c8bda8;font-size:9px;text-transform:uppercase;letter-spacing:.8px}
 .runner-swipe-hint span{color:var(--antique-gold);font-weight:800;letter-spacing:1.5px}
 .runner-swipe-hint strong{color:var(--gold);font-size:13px}
+.runner-hazard-guide{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px 16px;margin:10px 0 0;padding:9px;border:1px solid rgba(185,163,106,.2);background:rgba(13,13,11,.7);color:#c8bda8;font-size:9px;letter-spacing:.35px}
+.runner-hazard-guide span{display:inline-flex;align-items:center;gap:5px}
+.runner-hazard-guide strong{color:var(--bone);font-size:9px}
+.runner-hazard-dot{width:9px;height:9px;border-radius:50%;background:#c44436;box-shadow:0 0 8px currentColor}
+.runner-hazard-dot.jump{background:#e98a32}
+.runner-hazard-dot.slide{background:#3ba5d6}
+.runner-hazard-rule{color:#ffb5a9;font-weight:700}
+.runner-panel:fullscreen,.runner-panel.is-immersive{position:fixed;inset:0;z-index:10000;box-sizing:border-box;display:flex;width:100vw;height:100dvh;max-height:100dvh;flex-direction:column;justify-content:center;gap:8px;overflow:hidden;margin:0;padding:clamp(10px,2vh,20px);border:0;background:#080909}
+.runner-panel:fullscreen .runner-heading,.runner-panel.is-immersive .runner-heading{flex:0 0 auto;margin-bottom:0}
+.runner-panel:fullscreen .runner-stage,.runner-panel.is-immersive .runner-stage{flex:1;min-height:180px}
+.runner-panel:fullscreen .runner-canvas,.runner-panel.is-immersive .runner-canvas{height:100%;aspect-ratio:auto}
+.runner-panel:fullscreen .runner-hazard-guide,.runner-panel:fullscreen .runner-swipe-hint,.runner-panel:fullscreen .runner-help,.runner-panel.is-immersive .runner-hazard-guide,.runner-panel.is-immersive .runner-swipe-hint,.runner-panel.is-immersive .runner-help{flex:0 0 auto;margin-top:0}
 .runner-help{margin:8px 0 0;color:var(--ash);font-size:10px;line-height:1.6}
 .runner-leaderboard{margin-top:24px}
 .runner-rank-icon{display:grid;place-items:center;width:42px;height:42px;border:1px solid var(--line);color:var(--antique-gold);font-size:20px}
 @media(max-width:620px){.runner-panel{padding:10px}.runner-heading{flex-direction:column}.runner-hud{justify-content:flex-start}.runner-hud span{padding:6px}.runner-overlay{gap:6px;padding:10px}.runner-overlay p{font-size:10px}.runner-swipe-hint{gap:7px;padding:8px 4px;font-size:8px}}
+@media(prefers-reduced-motion:reduce){.runner-impact-overlay{animation:none}}
 .runner-mode-picker{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:6px 0}
 .runner-mode-picker button{min-height:38px;padding:8px 12px;border:1px solid var(--line);border-radius:3px;background:#111;color:var(--bone);font-size:10px;cursor:pointer}
 .runner-mode-picker button.selected{border-color:var(--antique-gold);color:var(--gold);background:#201b11}
