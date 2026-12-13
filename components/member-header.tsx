@@ -3,7 +3,7 @@ import { signOut } from "@/app/actions";
 import { ProfileAvatar } from "@/components/profile-avatar";
 import { ResponsiveNav } from "@/components/responsive-nav";
 
-type ActiveNav = "chamber" | "games" | "game" | "speed" | "leaderboard" | "profile";
+type ActiveNav = "chamber" | "games" | "game" | "lounge" | "speed" | "leaderboard" | "profile";
 
 export function MemberHeader({
   username,
@@ -33,6 +33,7 @@ export function MemberHeader({
             <Link className={active === "chamber" ? "active" : ""} href="/dashboard">The Chamber</Link>
             <Link className={active === "games" ? "active" : ""} href="/games">Games</Link>
             <Link className={active === "game" ? "active" : ""} href="/games/smash-or-pass">Smash or Pass</Link>
+            <Link className={active === "lounge" ? "active" : ""} href="/games/smash-or-pass/lounge">Live lounge</Link>
             <Link className={active === "speed" ? "active" : ""} href="/games/death-by-speed">Death by Speed</Link>
             <Link className={active === "leaderboard" ? "active" : ""} href="/leaderboard">Leaderboard</Link>
           </div>
