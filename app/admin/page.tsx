@@ -32,6 +32,18 @@ function dateInput(value: string) {
   return new Date(value).toISOString().slice(0, 10);
 }
 
+function SeasonCreationForm({ submitLabel }: { submitLabel: string }) {
+  return (
+    <form action={createSeason} className="admin-form-row">
+      <label>Season name<input name="name" placeholder="Season II" maxLength={80} required /></label>
+      <label>Start date<input name="startDate" type="date" required /></label>
+      <label>Voting opens (WAT)<input name="votingOpensAt" type="datetime-local" required /></label>
+      <label>Voting closes (WAT)<input name="votingClosesAt" type="datetime-local" required /></label>
+      <button className="button">{submitLabel}</button>
+    </form>
+  );
+}
+
 function embeddedUsername(value: unknown): string {
   const profile = (Array.isArray(value) ? value[0] : value) as { username?: unknown } | null;
   return typeof profile?.username === "string" ? profile.username : "Member";
@@ -288,7 +300,7 @@ export default async function AdminPage({
 
       {activeTab === "teams" && (
         <>
-          <section className="panel">
+          <section className="panel" id="season-control">
             <div className="admin-section-heading">
               <div><h2>Season control</h2><p className="muted">Seasons are 14 days. Archive a season before opening its successor.</p></div>
             </div>
@@ -313,13 +325,7 @@ export default async function AdminPage({
                 )}
               </div>
             ) : (
-              <form action={createSeason} className="admin-form-row">
-                <label>Season name<input name="name" placeholder="Season II" maxLength={80} required /></label>
-                <label>Start date<input name="startDate" type="date" required /></label>
-                <label>Voting opens (WAT)<input name="votingOpensAt" type="datetime-local" required /></label>
-                <label>Voting closes (WAT)<input name="votingClosesAt" type="datetime-local" required /></label>
-                <button className="button">Create 14-day season</button>
-              </form>
+              <SeasonCreationForm submitLabel="Create 14-day season" />
             )}
             {seasons?.filter((season) => season.archived_at !== null).length ? (
               <details className="archive-list"><summary>Archived seasons</summary>
@@ -377,6 +383,31 @@ export default async function AdminPage({
 
       {activeTab === "smash" && (
         <>
+          <section className="panel">
+            <div className="admin-section-heading">
+              <div>
+                <h2>Start a new Smash or Pass round</h2>
+                <p className="muted">
+                  Each round is a 14-day season. Set its start date and voting window, then add cards below.
+                </p>
+              </div>
+            </div>
+            {openSeason ? (
+              <div className="season-editor">
+                <p className="muted">
+                  {seasonEnded && pollClosed
+                    ? `${openSeason.name} has ended. Archive it before starting the next round.`
+                    : `The ${openSeason.name} round must end and be archived before a new one can start.`}
+                </p>
+                <Link className="button-secondary" href="/admin?tab=teams#season-control">
+                  Manage current season
+                </Link>
+              </div>
+            ) : (
+              <SeasonCreationForm submitLabel="Start Smash or Pass round" />
+            )}
+          </section>
+
           <section className="panel">
             <div className="admin-section-heading">
               <div>

@@ -139,7 +139,7 @@ export default async function SmashOrPassPage() {
             <Link className="button-secondary" href="/games/smash-or-pass/history">
               Smash or Pass hall of fame
             </Link>
-            {isAdmin && <Link className="button-secondary" href="/admin?tab=teams">Manage seasons</Link>}
+            {isAdmin && <Link className="button-secondary" href="/admin?tab=smash">Set up next round</Link>}
           </div>
         </section>
       )}
