@@ -6,6 +6,19 @@ export async function middleware(request: NextRequest) {
   const supabaseOrigin = process.env.NEXT_PUBLIC_SUPABASE_URL
     ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).origin
     : "";
+  const liveKitMatch = process.env.LIVEKIT_URL?.match(/^(wss?):\/\/([^/?#]+)/i);
+  const liveKitHost = liveKitMatch?.[2].toLowerCase();
+  const liveKitOrigins = liveKitMatch
+    ? [
+        liveKitMatch[0],
+        liveKitMatch[0].replace(/^wss:/i, "https:").replace(/^ws:/i, "http:"),
+        ...(liveKitHost?.endsWith(".livekit.cloud")
+          ? ["https://*.livekit.cloud", "wss://*.livekit.cloud"]
+          : liveKitHost?.endsWith(".livekit.run")
+            ? ["https://*.livekit.run", "wss://*.livekit.run"]
+            : []),
+      ]
+    : [];
   const csp = [
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'`,
@@ -13,7 +26,7 @@ export async function middleware(request: NextRequest) {
     `img-src 'self' data: blob: ${supabaseOrigin}`,
     "media-src 'self' blob: " + supabaseOrigin,
     "font-src 'self' data:",
-    `connect-src 'self' ${supabaseOrigin}`,
+    `connect-src 'self' ${[supabaseOrigin, ...liveKitOrigins].filter(Boolean).join(" ")}`,
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",
