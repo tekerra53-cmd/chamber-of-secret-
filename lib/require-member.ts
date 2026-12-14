@@ -45,7 +45,13 @@ export async function requireApprovedMember(action: string, limit = 60) {
     "consume_rate_limit",
     { p_key: key, p_limit: limit, p_window_seconds: 3600 },
   );
-  if (rateError) throw new Error("Could not verify the action rate limit");
+  if (rateError) {
+    console.error("Could not verify the action rate limit", {
+      code: rateError.code,
+      message: rateError.message,
+    });
+    throw new Error("Could not verify the action rate limit");
+  }
   if (allowed !== true) throw new Error("Too many actions. Try again later.");
 
   return { supabase, user, profile };
