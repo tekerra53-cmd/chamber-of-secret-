@@ -560,7 +560,9 @@ h1,h2,h3,.brand{font-family:Cinzel,Georgia,serif}
   .lounge-page-active .smash-lounge-featured-speaker strong{font-size:9px}
   .lounge-page-active .smash-lounge-featured-speaker small{font-size:8px}
   .lounge-page-active .smash-lounge-attendees{min-height:0;overflow:hidden}
-  .lounge-page-active .smash-lounge-attendee-list{max-height:126px;overflow:hidden}
+  .lounge-page-active .smash-lounge-attendee-list{max-height:126px;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scrollbar-color:rgba(255,255,255,.3) transparent;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
+  .lounge-page-active .smash-lounge-attendee-list::-webkit-scrollbar{width:4px}
+  .lounge-page-active .smash-lounge-attendee-list::-webkit-scrollbar-thumb{border-radius:4px;background:rgba(255,255,255,.3)}
   .lounge-page-active .smash-lounge-chat{min-height:0;height:100%;overflow:hidden}
   .lounge-page-active .smash-lounge-messages{min-height:0;max-height:none;overflow:auto}
 }

@@ -728,7 +728,7 @@ export function SmashLounge({
             <div className="smash-lounge-attendees-empty-card">Join voice to see who's here.</div>
           )}
           <ul className="smash-lounge-attendee-list">
-            {visibleAttendees.slice(0, 3).map((participant) => (
+            {visibleAttendees.map((participant) => (
               <li
                 className={speakingIds.has(participant.id) ? "is-speaking" : ""}
                 key={participant.id}
