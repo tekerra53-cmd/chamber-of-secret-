@@ -552,7 +552,7 @@ h1,h2,h3,.brand{font-family:Cinzel,Georgia,serif}
   .lounge-page-active .lounge-topbar{flex:0 0 auto}
   .lounge-page-active .smash-lounge-redesign{display:flex;min-height:0;flex:1;flex-direction:column;overflow:hidden}
   .lounge-page-active .smash-lounge-header{flex:0 0 auto}
-  .lounge-page-active .smash-lounge-live-layout{display:grid;min-height:0;flex:1;grid-template-rows:auto minmax(0,1fr) clamp(112px,17svh,148px);gap:7px;overflow:hidden}
+  .lounge-page-active .smash-lounge-live-layout{display:grid;min-height:0;flex:1;grid-template-rows:auto auto minmax(112px,1fr);gap:7px;overflow:hidden}
   .lounge-page-active .smash-lounge-stage{min-height:0;overflow:hidden}
   .lounge-page-active .smash-lounge-featured-grid{grid-template-columns:repeat(3,minmax(0,1fr));max-height:none;overflow:hidden;padding:0}
   .lounge-page-active .smash-lounge-featured-speaker{gap:4px;padding:5px 3px}
@@ -565,7 +565,7 @@ h1,h2,h3,.brand{font-family:Cinzel,Georgia,serif}
   .lounge-page-active .smash-lounge-messages{min-height:0;max-height:none;overflow:auto}
 }
 @media(max-width:480px) and (max-height:700px){
-  .lounge-page-active .smash-lounge-live-layout{grid-template-rows:auto minmax(0,1fr) 100px}
+  .lounge-page-active .smash-lounge-live-layout{grid-template-rows:auto auto minmax(100px,1fr)}
   .lounge-page-active .smash-lounge-stage{gap:3px;padding:7px}
   .lounge-page-active .smash-lounge-featured-grid{max-height:48px}
   .lounge-page-active .smash-lounge-avatar-ring{width:32px;height:32px}
