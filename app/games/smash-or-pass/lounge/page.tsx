@@ -1,12 +1,13 @@
-import { MemberHeader } from "@/components/member-header";
+import Link from "next/link";
 import { SmashLounge } from "@/components/smash/smash-lounge";
+import { LoungeShareButton } from "@/components/smash/lounge-share-button";
 import { loadMemberPage } from "@/lib/member";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 
 export const dynamic = "force-dynamic";
 
 export default async function SmashLoungePage() {
-  const { supabase, user, profile, isAdmin } = await loadMemberPage();
+  const { supabase, user, profile } = await loadMemberPage();
   const { data: room, error: roomError } = await supabase
     .from("smash_lounge_rooms")
     .select("id,name,host_id,created_at")
@@ -38,16 +39,14 @@ export default async function SmashLoungePage() {
   }
 
   return (
-    <main className="dashboard game-texture">
-      <MemberHeader
-        active="lounge"
-        avatarId={profile.avatar_id}
-        eyebrow="The Arena · Live lounge"
-        isAdmin={isAdmin}
-        subtitle="Join the voice room, share a laugh, and keep the live chat going."
-        title="The Gist Room"
-        username={profile.username}
-      />
+    <main className="lounge-page">
+      <header className="lounge-topbar">
+        <Link aria-label="Back" className="lounge-back" href="/games/smash-or-pass">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6" /></svg>
+        </Link>
+        <p>Signed in as <strong>{profile.username}</strong></p>
+        <LoungeShareButton />
+      </header>
       <SmashLounge
         isHost={room?.host_id === user.id}
         isRemoved={isRemoved}

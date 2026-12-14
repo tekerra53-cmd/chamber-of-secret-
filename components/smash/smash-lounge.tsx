@@ -621,7 +621,7 @@ export function SmashLounge({
   }
 
   return (
-    <section className="smash-lounge">
+    <section className="smash-lounge smash-lounge-redesign">
       <header className="panel smash-lounge-header">
         <div>
           <span className="eyebrow"><i className="smash-lounge-live-dot" /> LIVE LOUNGE</span>
@@ -662,15 +662,22 @@ export function SmashLounge({
       <div className="smash-lounge-live-layout">
         <section className="panel smash-lounge-stage">
           <div className="smash-lounge-stage-heading">
-            <div>
-              <span className="eyebrow"><i className="smash-lounge-live-dot" /> LIVE STAGE</span>
-              <p className="muted">The ring lights up when someone is speaking.</p>
-            </div>
             <span className="smash-lounge-viewer-count">
-              <i aria-hidden="true">◉</i> {participants.length + (connected ? 1 : 0)} in voice
+              <svg aria-hidden="true" viewBox="0 0 20 18">
+                <path d="M7.2 8.3a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm6.1-.1a2.6 2.6 0 1 0 0-5.2m-11 12.6v-1.6a4.9 4.9 0 0 1 9.8 0v1.6H2.3Zm11-.2h4.4v-1.1a4.1 4.1 0 0 0-3.8-4.1" />
+              </svg>
+              {participants.length + (connected ? 1 : 0)} in voice
             </span>
           </div>
-          {featuredSpeakers.length ? (
+          <div className="smash-lounge-stage-visual" aria-hidden="true">
+            <div className="smash-lounge-rays" />
+            <div className="smash-lounge-stage-orbit">
+              <div className="smash-lounge-stage-disc"><span>✦</span></div>
+            </div>
+            <div className="smash-lounge-stage-floor"><i /><i /><i /></div>
+            <div className="smash-lounge-particles" />
+          </div>
+          {featuredSpeakers.length > 0 && (
             <div className="smash-lounge-featured-grid">
               {featuredSpeakers.map((participant) => (
                 <article className="smash-lounge-featured-speaker" key={participant.id}>
@@ -696,110 +703,109 @@ export function SmashLounge({
                 </article>
               ))}
             </div>
-          ) : (
-            <div className="smash-lounge-stage-empty">
-              <span aria-hidden="true">✦</span>
-              <h3>Take the stage</h3>
-              <p>Join voice to appear here, talk with the room, and light up your speaker ring.</p>
-            </div>
           )}
+          <div className="smash-lounge-stage-empty">
+            <h3>Take the stage</h3>
+            <p>Join voice to appear here, talk with the room, and light up your speaker ring.</p>
+          </div>
           {activeSpeakers.length > featuredSpeakers.length && (
             <p className="smash-lounge-more-speaking">
               +{activeSpeakers.length - featuredSpeakers.length} more speaking
             </p>
           )}
-          <section className="smash-lounge-attendees">
-            <div className="smash-lounge-attendee-heading">
-              <div>
-                <h3>In the room</h3>
-                <span>{attendees.length} {attendees.length === 1 ? "person" : "people"}</span>
-              </div>
-              <label>
-                <span className="sr-only">Search attendees</span>
-                <input
-                  onChange={(event) => setParticipantSearch(event.currentTarget.value)}
-                  placeholder="Find someone…"
-                  type="search"
-                  value={participantSearch}
-                />
-              </label>
+          {audioTracks.map((track) => <RemoteAudio key={track.sid} track={track} />)}
+        </section>
+
+        <section className="smash-lounge-attendees">
+          <div className="smash-lounge-attendee-heading">
+            <div>
+              <h3>In the room · {attendees.length} {attendees.length === 1 ? "person" : "people"}</h3>
             </div>
-            <ul className="smash-lounge-attendee-list">
-              {visibleAttendees.map((participant) => (
-                <li
-                  className={speakingIds.has(participant.id) ? "is-speaking" : ""}
-                  key={participant.id}
-                >
-                  <i className="smash-lounge-attendee-avatar">
-                    {participant.name.slice(0, 1).toUpperCase()}
-                  </i>
-                  <span className="smash-lounge-attendee-name">
-                    <strong>
-                      {participant.name}
-                      {participant.isSelf && " (you)"}
-                      {participant.id === room.host_id && " · host"}
-                    </strong>
-                    <small>
-                      {speakingIds.has(participant.id)
-                        ? "Speaking"
-                        : mutedIds.has(participant.id)
-                          ? "Muted"
-                          : participant.isSelf
-                            ? microphoneEnabled ? "Mic on" : "Listening"
-                            : "In voice"}
-                    </small>
-                  </span>
-                  <div className="smash-lounge-attendee-actions">
-                    {!participant.isSelf && (
+            <label>
+              <span className="sr-only">Search attendees</span>
+              <input
+                onChange={(event) => setParticipantSearch(event.currentTarget.value)}
+                placeholder="Find someone..."
+                type="search"
+                value={participantSearch}
+              />
+            </label>
+          </div>
+          {attendees.length === 0 && !participantSearch && (
+            <div className="smash-lounge-attendees-empty-card">Join voice to see who's here.</div>
+          )}
+          <ul className="smash-lounge-attendee-list">
+            {visibleAttendees.map((participant) => (
+              <li
+                className={speakingIds.has(participant.id) ? "is-speaking" : ""}
+                key={participant.id}
+              >
+                <i className="smash-lounge-attendee-avatar">
+                  {participant.name.slice(0, 1).toUpperCase()}
+                </i>
+                <span className="smash-lounge-attendee-name">
+                  <strong>
+                    {participant.name}
+                    {participant.isSelf && " (you)"}
+                    {participant.id === room.host_id && " · host"}
+                  </strong>
+                  <small>
+                    {speakingIds.has(participant.id)
+                      ? "Speaking"
+                      : mutedIds.has(participant.id)
+                        ? "Muted"
+                        : participant.isSelf
+                          ? microphoneEnabled ? "Mic on" : "Listening"
+                          : "In voice"}
+                  </small>
+                </span>
+                <div className="smash-lounge-attendee-actions">
+                  {!participant.isSelf && (
+                    <button
+                      className="text-button"
+                      onClick={() => insertAtCursor(`@${participant.name} `)}
+                      type="button"
+                    >
+                      @ Tag
+                    </button>
+                  )}
+                  {isHost && !participant.isSelf && participant.id !== room.host_id && (
+                    <>
                       <button
                         className="text-button"
-                        onClick={() => insertAtCursor(`@${participant.name} `)}
+                        disabled={busy}
+                        onClick={() => void moderateParticipant(participant.id, !mutedIds.has(participant.id))}
                         type="button"
                       >
-                        @ Tag
+                        {mutedIds.has(participant.id) ? "Allow mic" : "Mute"}
                       </button>
-                    )}
-                    {isHost && !participant.isSelf && participant.id !== room.host_id && (
-                      <>
-                        <button
-                          className="text-button"
-                          disabled={busy}
-                          onClick={() => void moderateParticipant(participant.id, !mutedIds.has(participant.id))}
-                          type="button"
-                        >
-                          {mutedIds.has(participant.id) ? "Allow mic" : "Mute"}
-                        </button>
-                        <button
-                          className="text-button danger"
-                          disabled={busy}
-                          onClick={() => void removeParticipant(participant.id)}
-                          type="button"
-                        >
-                          Remove
-                        </button>
-                      </>
-                    )}
-                  </div>
-                </li>
-              ))}
-              {!visibleAttendees.length && (
-                <li className="smash-lounge-attendees-empty">
-                  {attendees.length ? "No attendees match that search." : "Join voice to see the attendee list."}
-                </li>
-              )}
-            </ul>
-          </section>
+                      <button
+                        className="text-button danger"
+                        disabled={busy}
+                        onClick={() => void removeParticipant(participant.id)}
+                        type="button"
+                      >
+                        Remove
+                      </button>
+                    </>
+                  )}
+                </div>
+              </li>
+            ))}
+            {attendees.length > 0 && !visibleAttendees.length && (
+              <li className="smash-lounge-attendees-empty">No attendees match that search.</li>
+            )}
+          </ul>
           {isHost && (
             <p className="smash-lounge-host-note">
               As host, you can mute speakers, remove participants, moderate chat, or end the room.
             </p>
           )}
-          {audioTracks.map((track) => <RemoteAudio key={track.sid} track={track} />)}
         </section>
 
         <section className="panel smash-lounge-chat">
           <div className="admin-section-heading">
-            <div><h2>Live chat</h2><p className="muted">Tag someone in the room or reply to a message.</p></div>
+            <div><h2>Live chat</h2></div>
             <div className="smash-lounge-chat-status">
               <span className={`smash-lounge-realtime-status is-${chatRealtimeStatus}`}>
                 <i aria-hidden="true" />
@@ -891,7 +897,7 @@ export function SmashLounge({
                   </>
                 )}
               </article>
-            )) : <p className="muted">No messages yet. Say hello and get the gist going.</p>}
+            )) : null}
             <div ref={messagesEndRef} />
           </div>
           {replyingTo && (
@@ -916,7 +922,7 @@ export function SmashLounge({
               ref={messageInputRef}
               maxLength={500}
               onChange={(event) => setMessageText(event.currentTarget.value)}
-              placeholder="Say something to the room…"
+              placeholder="Tag someone in the room or reply to a message."
               rows={2}
               value={messageText}
             />
