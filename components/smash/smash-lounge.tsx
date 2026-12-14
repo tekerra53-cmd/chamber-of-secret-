@@ -51,6 +51,10 @@ type LoungeParticipant = {
   name: string;
 };
 
+type LoungePresence = {
+  username: string;
+};
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }
@@ -128,6 +132,7 @@ export function SmashLounge({
   const [messages, setMessages] = useState<LoungeMessage[]>([]);
   const [reactions, setReactions] = useState<LoungeReaction[]>([]);
   const [participants, setParticipants] = useState<LoungeParticipant[]>([]);
+  const [loungeVisitors, setLoungeVisitors] = useState<LoungeParticipant[]>([]);
   const [audioTracks, setAudioTracks] = useState<Track[]>([]);
   const [speakingIds, setSpeakingIds] = useState(() => new Set<string>());
   const [chatRealtimeStatus, setChatRealtimeStatus] = useState<
@@ -143,24 +148,54 @@ export function SmashLounge({
   const [newRoomName, setNewRoomName] = useState("The Gist Room");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-  const attendees = [
-    ...(connected ? [{ id: userId, name: username, isSelf: true }] : []),
-    ...participants.map((participant) => ({ ...participant, isSelf: false })),
-  ];
-  const activeSpeakers = attendees.filter((participant) => speakingIds.has(participant.id));
-  const featuredSpeakers = (activeSpeakers.length ? activeSpeakers : attendees).slice(0, 3);
+  const attendeesById = new Map<
+    string,
+    LoungeParticipant & { isSelf: boolean; isInVoice: boolean }
+  >();
+  for (const visitor of loungeVisitors) {
+    attendeesById.set(visitor.id, {
+      ...visitor,
+      isSelf: visitor.id === userId,
+      isInVoice: false,
+    });
+  }
+  for (const participant of participants) {
+    attendeesById.set(participant.id, {
+      ...participant,
+      isSelf: participant.id === userId,
+      isInVoice: true,
+    });
+  }
+  if (connected) {
+    attendeesById.set(userId, { id: userId, name: username, isSelf: true, isInVoice: true });
+  }
+  const attendees = [...attendeesById.values()];
+  const voiceAttendees = attendees.filter((participant) => participant.isInVoice);
+  const activeSpeakers = voiceAttendees.filter((participant) => speakingIds.has(participant.id));
+  const featuredSpeakers = (activeSpeakers.length ? activeSpeakers : voiceAttendees).slice(0, 3);
   const visibleAttendees = attendees.filter((participant) =>
     participant.name.toLowerCase().includes(participantSearch.trim().toLowerCase()),
   );
 
   useEffect(() => {
-    if (!room) return;
+    if (!room || isRemoved) return;
     const supabase = createClient();
     supabaseRef.current = supabase;
     setChatRealtimeStatus("connecting");
+    setLoungeVisitors([]);
     let active = true;
     const channel = supabase
-      .channel(`smash-lounge-messages-${room.id}`)
+      .channel(`smash-lounge-messages-${room.id}`, { config: { presence: { key: userId } } })
+      .on("presence", { event: "sync" }, () => {
+        const visitors = Object.entries(channel.presenceState<LoungePresence>()).flatMap(
+          ([id, presences]) => {
+            const username = presences.find((presence) => typeof presence.username === "string")
+              ?.username;
+            return username ? [{ id, name: username }] : [];
+          },
+        );
+        setLoungeVisitors([...new Map(visitors.map((visitor) => [visitor.id, visitor])).values()]);
+      })
       .on(
         "postgres_changes",
         {
@@ -259,6 +294,15 @@ export function SmashLounge({
           return;
         }
         setChatRealtimeStatus("live");
+        void channel.track({ username }).then((presenceStatus) => {
+          if (!active || presenceStatus === "ok") return;
+          console.error("Could not register lounge presence", presenceStatus);
+          setError("Room presence could not connect. Refresh the page to retry.");
+        }).catch((presenceError: unknown) => {
+          if (!active) return;
+          console.error("Could not register lounge presence", presenceError);
+          setError("Room presence could not connect. Refresh the page to retry.");
+        });
         void supabase
           .from("smash_lounge_messages")
           .select("id,room_id,author_id,body,created_at,moderated_at,reply_to_message_id,profiles:author_id(username)")
@@ -314,7 +358,7 @@ export function SmashLounge({
       supabaseRef.current = null;
       void supabase.removeChannel(channel);
     };
-  }, [room]);
+  }, [room, isRemoved, userId, username]);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
@@ -743,7 +787,9 @@ export function SmashLounge({
                     {participant.id === room.host_id && " · host"}
                   </strong>
                   <small>
-                    {speakingIds.has(participant.id)
+                    {!participant.isInVoice
+                      ? "In lounge"
+                      : speakingIds.has(participant.id)
                       ? "Speaking"
                       : mutedIds.has(participant.id)
                         ? "Muted"
@@ -762,7 +808,7 @@ export function SmashLounge({
                       @ Tag
                     </button>
                   )}
-                  {isHost && !participant.isSelf && participant.id !== room.host_id && (
+                  {isHost && participant.isInVoice && !participant.isSelf && participant.id !== room.host_id && (
                     <>
                       <button
                         className="text-button"
