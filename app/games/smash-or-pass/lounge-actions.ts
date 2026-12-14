@@ -134,7 +134,7 @@ export async function toggleSmashLoungeReaction(
     throw new Error("Invalid lounge reaction");
   }
 
-  const { user, supabase } = await requireApprovedMember("smash-lounge.react", 120);
+  const { user, supabase } = await requireApprovedMember("smash-lounge.react", 100);
   const { data: message, error: messageError } = await supabase
     .from("smash_lounge_messages")
     .select("id")
