@@ -37,13 +37,30 @@ grant execute on function public.is_smash_lounge_participant_removed(uuid) to au
 grant execute on function public.is_smash_lounge_message_removed_for_user(uuid) to authenticated;
 
 alter table public.smash_lounge_messages
-  add column reply_to_message_id uuid
+  add column if not exists reply_to_message_id uuid
   references public.smash_lounge_messages(id) on delete set null;
 
-create index smash_lounge_messages_reply_to_idx
+do $$
+begin
+  if not exists (
+    select 1
+    from pg_constraint
+    where conrelid = 'public.smash_lounge_messages'::regclass
+      and conname = 'smash_lounge_messages_reply_to_message_id_fkey'
+  ) then
+    alter table public.smash_lounge_messages
+      add constraint smash_lounge_messages_reply_to_message_id_fkey
+      foreign key (reply_to_message_id)
+      references public.smash_lounge_messages(id)
+      on delete set null;
+  end if;
+end
+$$;
+
+create index if not exists smash_lounge_messages_reply_to_idx
   on public.smash_lounge_messages (reply_to_message_id);
 
-drop policy "Approved members can read Smash lounge messages"
+drop policy if exists "Approved members can read Smash lounge messages"
   on public.smash_lounge_messages;
 
 create policy "Approved members can read Smash lounge messages"
@@ -58,7 +75,7 @@ create policy "Approved members can read Smash lounge messages"
     and not (select public.is_smash_lounge_participant_removed(room_id))
   );
 
-drop policy "Members can post their own Smash lounge messages"
+drop policy if exists "Members can post their own Smash lounge messages"
   on public.smash_lounge_messages;
 
 create policy "Members can post their own Smash lounge messages"
@@ -84,7 +101,7 @@ create policy "Members can post their own Smash lounge messages"
     )
   );
 
-create table public.smash_lounge_message_reactions (
+create table if not exists public.smash_lounge_message_reactions (
   message_id uuid not null references public.smash_lounge_messages(id) on delete cascade,
   user_id uuid not null references public.profiles(id) on delete cascade,
   emoji text not null check (emoji in ('❤️', '😂', '🔥', '👏', '😮', '🥰')),
@@ -92,11 +109,14 @@ create table public.smash_lounge_message_reactions (
   primary key (message_id, user_id, emoji)
 );
 
-create index smash_lounge_message_reactions_message_idx
+create index if not exists smash_lounge_message_reactions_message_idx
   on public.smash_lounge_message_reactions (message_id);
 
 alter table public.smash_lounge_message_reactions enable row level security;
 alter table public.smash_lounge_message_reactions replica identity full;
+
+drop policy if exists "Approved members can read active lounge reactions"
+  on public.smash_lounge_message_reactions;
 
 create policy "Approved members can read active lounge reactions"
   on public.smash_lounge_message_reactions for select to authenticated
@@ -110,6 +130,9 @@ create policy "Approved members can read active lounge reactions"
     )
     and not (select public.is_smash_lounge_message_removed_for_user(message_id))
   );
+
+drop policy if exists "Members can add their own lounge reactions"
+  on public.smash_lounge_message_reactions;
 
 create policy "Members can add their own lounge reactions"
   on public.smash_lounge_message_reactions for insert to authenticated
@@ -126,6 +149,9 @@ create policy "Members can add their own lounge reactions"
     )
     and not (select public.is_smash_lounge_message_removed_for_user(message_id))
   );
+
+drop policy if exists "Members can remove their own lounge reactions"
+  on public.smash_lounge_message_reactions;
 
 create policy "Members can remove their own lounge reactions"
   on public.smash_lounge_message_reactions for delete to authenticated
@@ -145,4 +171,16 @@ revoke all on public.smash_lounge_message_reactions from anon, authenticated;
 grant select, insert, delete on public.smash_lounge_message_reactions to authenticated;
 grant all on public.smash_lounge_message_reactions to service_role;
 
-alter publication supabase_realtime add table public.smash_lounge_message_reactions;
+do $$
+begin
+  if not exists (
+    select 1
+    from pg_publication_tables
+    where pubname = 'supabase_realtime'
+      and schemaname = 'public'
+      and tablename = 'smash_lounge_message_reactions'
+  ) then
+    alter publication supabase_realtime add table public.smash_lounge_message_reactions;
+  end if;
+end
+$$;
