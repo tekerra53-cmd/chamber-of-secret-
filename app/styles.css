@@ -476,26 +476,13 @@ h1,h2,h3,.brand{font-family:Cinzel,Georgia,serif}
 .smash-lounge-redesign .smash-lounge-voice-controls .button:hover{transform:translateY(-2px);background:#ff1930;box-shadow:0 10px 27px rgba(242,12,35,.34)}
 .smash-lounge-redesign .smash-lounge-voice-controls .button-secondary{width:100%;border-radius:22px;background:#191a20}
 .smash-lounge-redesign .smash-lounge-live-layout{display:flex;min-height:0;flex-direction:column;gap:12px;margin:0}
-.smash-lounge-redesign .smash-lounge-stage{position:relative;display:flex;min-height:0;flex-direction:column;overflow:hidden;padding:0;border:0;border-radius:0;background:transparent}
-.smash-lounge-redesign .smash-lounge-stage-heading{position:absolute;z-index:5;top:7px;right:0;padding:0;border:0}
+.smash-lounge-redesign .smash-lounge-stage{position:relative;display:flex;min-height:0;flex-direction:column;gap:8px;overflow:hidden;padding:12px;border:1px solid rgba(255,255,255,.07);border-radius:16px;background:radial-gradient(ellipse at 50% 0,rgba(168,112,38,.12),transparent 72%),#0e0f14}
+.smash-lounge-redesign .smash-lounge-stage-heading{position:static;display:flex;justify-content:flex-end;padding:0;border:0}
 .smash-lounge-redesign .smash-lounge-viewer-count{display:inline-flex;min-height:34px;align-items:center;gap:6px;padding:0 12px;border:1px solid rgba(255,255,255,.1);border-radius:22px;background:rgba(19,19,23,.76);box-shadow:0 5px 18px rgba(0,0,0,.25);color:#e5e3e1;font-size:11px}
 .smash-lounge-redesign .smash-lounge-viewer-count svg{width:16px;height:15px;fill:none;stroke:#e5e3e1;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-.smash-lounge-stage-visual{position:relative;height:270px;overflow:hidden;isolation:isolate}
-.smash-lounge-stage-visual::before{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 76%,rgba(249,157,31,.37),rgba(151,83,17,.14) 25%,transparent 65%),linear-gradient(180deg,transparent 55%,rgba(255,174,42,.13));content:""}
-.smash-lounge-rays{position:absolute;inset:-5% 0 0;background:linear-gradient(70deg,transparent 30%,rgba(255,184,64,.1) 49%,transparent 53%),linear-gradient(110deg,transparent 42%,rgba(255,193,80,.11) 49%,transparent 56%),radial-gradient(circle at 16% 25%,#ffbe53 0 2px,rgba(255,159,35,.4) 4px,transparent 7px),radial-gradient(circle at 84% 22%,#ffd173 0 2px,rgba(255,159,35,.35) 4px,transparent 8px);filter:blur(.3px);opacity:.85}
-.smash-lounge-stage-orbit{position:absolute;top:39px;left:50%;display:grid;width:154px;height:154px;place-items:center;transform:translateX(-50%);border:1px solid rgba(255,205,107,.9);border-radius:50%;background:radial-gradient(circle at 50% 52%,rgba(47,32,14,.62),rgba(17,15,13,.4) 68%,rgba(255,187,63,.08));box-shadow:0 0 0 2px rgba(255,187,63,.15),0 0 17px rgba(255,179,50,.48),inset 0 0 16px rgba(255,184,55,.14)}
-.smash-lounge-stage-orbit::before{position:absolute;inset:-5px;border:1px solid rgba(255,211,124,.34);border-radius:50%;content:"";box-shadow:0 0 22px rgba(255,180,51,.24)}
-.smash-lounge-stage-disc{display:grid;width:100px;height:100px;place-items:center;border:1px solid rgba(255,224,158,.19);border-radius:50%;background:radial-gradient(circle at 40% 30%,rgba(255,214,129,.11),rgba(17,14,12,.8) 69%);box-shadow:inset 0 1px 9px rgba(255,224,158,.12),0 7px 24px rgba(0,0,0,.4)}
-.smash-lounge-stage-disc span{color:#ffcb54;font-size:52px;line-height:1;text-shadow:0 0 14px #f4a52e,0 0 32px rgba(255,185,69,.65)}
-.smash-lounge-stage-floor{position:absolute;right:-5%;bottom:16px;left:-5%;height:66px;border:1px solid rgba(255,180,49,.55);border-radius:50%;background:radial-gradient(ellipse,rgba(255,182,53,.28),rgba(255,151,31,.06) 34%,transparent 68%);box-shadow:0 0 22px rgba(255,167,42,.29),inset 0 4px 8px rgba(255,194,71,.16)}
-.smash-lounge-stage-floor i{position:absolute;left:50%;width:68%;height:28px;transform:translateX(-50%);border:2px solid rgba(255,198,75,.9);border-radius:50%;box-shadow:0 0 12px rgba(255,173,42,.58),0 8px 10px rgba(0,0,0,.8)}
-.smash-lounge-stage-floor i:first-child{top:-13px;background:linear-gradient(180deg,rgba(255,211,96,.25),rgba(85,47,14,.55))}
-.smash-lounge-stage-floor i:nth-child(2){top:3px;width:81%;border-color:rgba(255,154,32,.84)}
-.smash-lounge-stage-floor i:nth-child(3){top:19px;width:94%;border-color:rgba(224,139,32,.54)}
-.smash-lounge-particles{position:absolute;inset:0;background:radial-gradient(circle at 8% 57%,#ffb833 0 1px,transparent 2px),radial-gradient(circle at 18% 72%,#ffd279 0 1px,transparent 2px),radial-gradient(circle at 29% 42%,#eda52e 0 1px,transparent 2px),radial-gradient(circle at 75% 55%,#ffd279 0 1px,transparent 2px),radial-gradient(circle at 87% 68%,#ffb833 0 1px,transparent 2px),radial-gradient(circle at 92% 43%,#ed9a2c 0 1px,transparent 2px);opacity:.8}
 .smash-lounge-redesign .smash-lounge-featured-grid{position:relative;z-index:2;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));min-height:0;max-height:110px;padding:0 0 5px}
 .smash-lounge-redesign .smash-lounge-featured-speaker{border-color:rgba(255,202,97,.18);border-radius:16px;background:rgba(14,14,18,.75);backdrop-filter:blur(8px)}
-.smash-lounge-redesign .smash-lounge-stage-empty{position:relative;z-index:1;flex:0 0 auto;padding:0 18px 4px}
+.smash-lounge-redesign .smash-lounge-stage-empty{position:relative;z-index:1;flex:0 0 auto;padding:0 2px 3px;text-align:left}
 .smash-lounge-redesign .smash-lounge-stage-empty h3{margin:0 0 5px;color:#f7f6f5;font:700 27px/1.15 Inter,Arial,sans-serif;letter-spacing:-.7px}
 .smash-lounge-redesign .smash-lounge-stage-empty p{max-width:330px;margin:0;color:#d0cdd0;font-size:14px;line-height:1.48}
 .smash-lounge-redesign .smash-lounge-more-speaking{position:relative;z-index:1}
@@ -530,8 +517,8 @@ h1,h2,h3,.brand{font-family:Cinzel,Georgia,serif}
 .smash-lounge-redesign .smash-lounge-message-form .button::after{content:"➤";font-size:17px}
 .smash-lounge-redesign .smash-lounge-message-form .button:disabled{opacity:.55}
 .smash-lounge-redesign .smash-lounge-empty{border-radius:20px}
-@media(min-width:700px){.lounge-page{padding:22px 18px 38px}.smash-lounge-redesign{gap:16px}.smash-lounge-stage-visual{height:290px}}
-@media(max-width:420px){.lounge-page{padding-right:10px;padding-left:10px}.smash-lounge-redesign .smash-lounge-header{gap:8px;padding:12px}.smash-lounge-redesign .smash-lounge-header h2{font-size:19px}.smash-lounge-redesign .smash-lounge-voice-controls{flex-basis:118px}.smash-lounge-stage-visual{height:250px}.smash-lounge-redesign .smash-lounge-stage-empty h3{font-size:25px}.smash-lounge-redesign .smash-lounge-stage-empty p{font-size:13px}}
+@media(min-width:700px){.lounge-page{padding:22px 18px 38px}.smash-lounge-redesign{gap:16px}}
+@media(max-width:420px){.lounge-page{padding-right:10px;padding-left:10px}.smash-lounge-redesign .smash-lounge-header{gap:8px;padding:12px}.smash-lounge-redesign .smash-lounge-header h2{font-size:19px}.smash-lounge-redesign .smash-lounge-voice-controls{flex-basis:118px}.smash-lounge-redesign .smash-lounge-stage-empty h3{font-size:25px}.smash-lounge-redesign .smash-lounge-stage-empty p{font-size:13px}}
 @media(prefers-reduced-motion:reduce){.smash-lounge-redesign .smash-lounge-voice-controls .button{transition:none}}
 @media(max-width:480px){
   .lounge-page{padding-top:4px;padding-bottom:12px}
@@ -545,17 +532,9 @@ h1,h2,h3,.brand{font-family:Cinzel,Georgia,serif}
   .smash-lounge-redesign .smash-lounge-voice-controls .button{min-height:36px;font-size:12px}
   .smash-lounge-redesign .smash-lounge-voice-controls .button-secondary{min-height:27px;padding:0 7px;font-size:9px}
   .smash-lounge-redesign .smash-lounge-live-layout{gap:8px}
-  .smash-lounge-stage-visual{height:194px}
-  .smash-lounge-stage-orbit{top:29px;width:132px;height:132px}
-  .smash-lounge-stage-disc{width:84px;height:84px}
-  .smash-lounge-stage-disc span{font-size:44px}
-  .smash-lounge-stage-floor{bottom:9px;height:53px}
-  .smash-lounge-stage-floor i{height:23px}
-  .smash-lounge-stage-floor i:first-child{top:-11px}
-  .smash-lounge-stage-floor i:nth-child(2){top:2px}
-  .smash-lounge-stage-floor i:nth-child(3){top:15px}
-  .smash-lounge-redesign .smash-lounge-stage-empty h3{font-size:24px}
-  .smash-lounge-redesign .smash-lounge-stage-empty p{font-size:12px;line-height:1.4}
+  .smash-lounge-redesign .smash-lounge-stage{gap:5px;padding:9px 11px}
+  .smash-lounge-redesign .smash-lounge-stage-empty h3{font-size:18px}
+  .smash-lounge-redesign .smash-lounge-stage-empty p{font-size:11px;line-height:1.35}
   .smash-lounge-redesign .smash-lounge-attendee-heading{margin-bottom:6px}
   .smash-lounge-redesign .smash-lounge-attendee-heading h3{font-size:16px}
   .smash-lounge-redesign .smash-lounge-attendee-heading input{min-height:35px;font-size:11px}

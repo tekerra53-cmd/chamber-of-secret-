@@ -669,13 +669,9 @@ export function SmashLounge({
               {participants.length + (connected ? 1 : 0)} in voice
             </span>
           </div>
-          <div className="smash-lounge-stage-visual" aria-hidden="true">
-            <div className="smash-lounge-rays" />
-            <div className="smash-lounge-stage-orbit">
-              <div className="smash-lounge-stage-disc"><span>✦</span></div>
-            </div>
-            <div className="smash-lounge-stage-floor"><i /><i /><i /></div>
-            <div className="smash-lounge-particles" />
+          <div className="smash-lounge-stage-empty">
+            <h3>Take the stage</h3>
+            <p>Join voice to appear here, talk with the room, and light up your speaker ring.</p>
           </div>
           {featuredSpeakers.length > 0 && (
             <div className="smash-lounge-featured-grid">
@@ -704,10 +700,6 @@ export function SmashLounge({
               ))}
             </div>
           )}
-          <div className="smash-lounge-stage-empty">
-            <h3>Take the stage</h3>
-            <p>Join voice to appear here, talk with the room, and light up your speaker ring.</p>
-          </div>
           {activeSpeakers.length > featuredSpeakers.length && (
             <p className="smash-lounge-more-speaking">
               +{activeSpeakers.length - featuredSpeakers.length} more speaking
