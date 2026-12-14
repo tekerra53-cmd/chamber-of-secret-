@@ -55,6 +55,32 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }
 
+function getSavedMicrophoneState(key: string) {
+  try {
+    const savedState = window.sessionStorage.getItem(key);
+    return savedState === "enabled" || savedState === "muted" ? savedState : null;
+  } catch (storageError) {
+    console.error("Could not restore the Smash lounge voice session", storageError);
+    return null;
+  }
+}
+
+function saveMicrophoneState(key: string, enabled: boolean) {
+  try {
+    window.sessionStorage.setItem(key, enabled ? "enabled" : "muted");
+  } catch (storageError) {
+    console.error("Could not save the Smash lounge voice session", storageError);
+  }
+}
+
+function clearSavedMicrophoneState(key: string) {
+  try {
+    window.sessionStorage.removeItem(key);
+  } catch (storageError) {
+    console.error("Could not clear the Smash lounge voice session", storageError);
+  }
+}
+
 function remoteParticipant(participant: Participant): LoungeParticipant {
   return {
     id: participant.identity,
@@ -94,8 +120,11 @@ export function SmashLounge({
 }) {
   const supabaseRef = useRef<ReturnType<typeof createClient> | null>(null);
   const roomRef = useRef<Room | null>(null);
+  const voiceRestoreAttemptedRef = useRef<string | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const messageInputRef = useRef<HTMLTextAreaElement>(null);
+  const voiceSessionKey = `smash-lounge-voice:${room?.id ?? "none"}:${userId}`;
+  const joinVoiceRef = useRef<(enableMicrophone?: boolean) => Promise<void>>(async () => {});
   const [messages, setMessages] = useState<LoungeMessage[]>([]);
   const [reactions, setReactions] = useState<LoungeReaction[]>([]);
   const [participants, setParticipants] = useState<LoungeParticipant[]>([]);
@@ -313,7 +342,7 @@ export function SmashLounge({
     }
   }
 
-  async function joinVoice() {
+  async function joinVoice(enableMicrophone = true) {
     setBusy(true);
     setError("");
     setNotice("");
@@ -369,11 +398,15 @@ export function SmashLounge({
       roomRef.current = nextRoom;
       syncParticipants();
       setConnected(true);
-      try {
-        await nextRoom.localParticipant.setMicrophoneEnabled(true);
-        setMicrophoneEnabled(true);
-      } catch {
-        setNotice("You joined the room, but your microphone is unavailable. Check your browser microphone permission.");
+      saveMicrophoneState(voiceSessionKey, enableMicrophone);
+      if (enableMicrophone) {
+        try {
+          await nextRoom.localParticipant.setMicrophoneEnabled(true);
+          setMicrophoneEnabled(true);
+        } catch {
+          saveMicrophoneState(voiceSessionKey, false);
+          setNotice("You joined the room, but your microphone is unavailable. Check your browser microphone permission.");
+        }
       }
     } catch (caught) {
       nextRoom.disconnect();
@@ -383,9 +416,21 @@ export function SmashLounge({
     }
   }
 
+  joinVoiceRef.current = joinVoice;
+
+  useEffect(() => {
+    if (!room || voiceRestoreAttemptedRef.current === voiceSessionKey) return;
+    voiceRestoreAttemptedRef.current = voiceSessionKey;
+    const savedMicrophoneState = getSavedMicrophoneState(voiceSessionKey);
+    if (savedMicrophoneState) {
+      void joinVoiceRef.current(savedMicrophoneState === "enabled");
+    }
+  }, [room, voiceSessionKey]);
+
   async function leaveVoice() {
     roomRef.current?.disconnect();
     roomRef.current = null;
+    clearSavedMicrophoneState(voiceSessionKey);
     setConnected(false);
     setMicrophoneEnabled(false);
     setParticipants([]);
@@ -402,6 +447,7 @@ export function SmashLounge({
       const enabled = !microphoneEnabled;
       await currentRoom.localParticipant.setMicrophoneEnabled(enabled);
       setMicrophoneEnabled(enabled);
+      saveMicrophoneState(voiceSessionKey, enabled);
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Could not change your microphone.");
     } finally {
