@@ -14,8 +14,12 @@ import {
   postSmashLoungeMessage,
   removeSmashLoungeMessage,
   removeSmashLoungeParticipant,
+  toggleSmashLoungeReaction,
 } from "@/app/games/smash-or-pass/lounge-actions";
 import { createClient } from "@/lib/supabase/client";
+
+const reactionEmojis = ["❤️", "😂", "🔥", "👏", "😮", "🥰"] as const;
+const composerEmojis = ["😀", "😂", "🥰", "🔥", "👏", "✨"] as const;
 
 type LoungeRoom = {
   id: string;
@@ -31,8 +35,15 @@ type LoungeMessage = {
   author_id: string;
   body: string;
   created_at: string;
+  reply_to_message_id: string | null;
   username: string;
   moderated: boolean;
+};
+
+type LoungeReaction = {
+  message_id: string;
+  user_id: string;
+  emoji: string;
 };
 
 type LoungeParticipant = {
@@ -84,14 +95,18 @@ export function SmashLounge({
   const supabaseRef = useRef<ReturnType<typeof createClient> | null>(null);
   const roomRef = useRef<Room | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const messageInputRef = useRef<HTMLTextAreaElement>(null);
   const [messages, setMessages] = useState<LoungeMessage[]>([]);
+  const [reactions, setReactions] = useState<LoungeReaction[]>([]);
   const [participants, setParticipants] = useState<LoungeParticipant[]>([]);
   const [audioTracks, setAudioTracks] = useState<Track[]>([]);
+  const [speakingIds, setSpeakingIds] = useState(() => new Set<string>());
   const [mutedIds, setMutedIds] = useState(() => new Set(mutedUserIds));
   const [connected, setConnected] = useState(false);
   const [microphoneEnabled, setMicrophoneEnabled] = useState(false);
   const [busy, setBusy] = useState(false);
   const [messageText, setMessageText] = useState("");
+  const [replyingTo, setReplyingTo] = useState<LoungeMessage | null>(null);
   const [newRoomName, setNewRoomName] = useState("The Gist Room");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -138,6 +153,8 @@ export function SmashLounge({
             author_id: row.author_id,
             body: row.body,
             created_at: row.created_at,
+            reply_to_message_id:
+              typeof row.reply_to_message_id === "string" ? row.reply_to_message_id : null,
             username: author.username,
             moderated: Boolean(row.moderated_at),
           };
@@ -150,11 +167,43 @@ export function SmashLounge({
           });
         },
       )
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "smash_lounge_message_reactions",
+        },
+        (payload) => {
+          const row = payload.eventType === "DELETE" ? payload.old : payload.new;
+          if (
+            !isRecord(row) ||
+            typeof row.message_id !== "string" ||
+            typeof row.user_id !== "string" ||
+            typeof row.emoji !== "string"
+          ) {
+            return;
+          }
+          const reaction = {
+            message_id: row.message_id,
+            user_id: row.user_id,
+            emoji: row.emoji,
+          };
+          setReactions((current) => {
+            const matches = (item: LoungeReaction) =>
+              item.message_id === reaction.message_id &&
+              item.user_id === reaction.user_id &&
+              item.emoji === reaction.emoji;
+            if (payload.eventType === "DELETE") return current.filter((item) => !matches(item));
+            return current.some(matches) ? current : [...current, reaction];
+          });
+        },
+      )
       .subscribe((status) => {
         if (status !== "SUBSCRIBED") return;
         void supabase
           .from("smash_lounge_messages")
-          .select("id,room_id,author_id,body,created_at,moderated_at,profiles:author_id(username)")
+          .select("id,room_id,author_id,body,created_at,moderated_at,reply_to_message_id,profiles:author_id(username)")
           .eq("room_id", room.id)
           .order("created_at", { ascending: false })
           .limit(100)
@@ -172,10 +221,28 @@ export function SmashLounge({
                 author_id: row.author_id,
                 body: row.body,
                 created_at: row.created_at,
+                reply_to_message_id: row.reply_to_message_id,
                 username: profile?.username ?? "Chamber member",
                 moderated: Boolean(row.moderated_at),
               };
             });
+            const messageIds = loaded.map((message) => message.id);
+            if (messageIds.length) {
+              void supabase
+                .from("smash_lounge_message_reactions")
+                .select("message_id,user_id,emoji")
+                .in("message_id", messageIds)
+                .then(({ data: loadedReactions, error: reactionError }) => {
+                  if (!active) return;
+                  if (reactionError) {
+                    setError("Could not load lounge reactions.");
+                    return;
+                  }
+                  setReactions(loadedReactions ?? []);
+                });
+            } else {
+              setReactions([]);
+            }
             setMessages((current) => {
               const byId = new Map(loaded.map((message) => [message.id, message]));
               for (const message of current) byId.set(message.id, message);
@@ -237,6 +304,9 @@ export function SmashLounge({
       };
       nextRoom.on(RoomEvent.ParticipantConnected, syncParticipants);
       nextRoom.on(RoomEvent.ParticipantDisconnected, syncParticipants);
+      nextRoom.on(RoomEvent.ActiveSpeakersChanged, (speakers) => {
+        setSpeakingIds(new Set(speakers.map((speaker) => speaker.identity)));
+      });
       nextRoom.on(RoomEvent.TrackSubscribed, (track) => {
         if (track.kind === Track.Kind.Audio) {
           setAudioTracks((current) => current.includes(track) ? current : [...current, track]);
@@ -264,6 +334,7 @@ export function SmashLounge({
         setMicrophoneEnabled(false);
         setParticipants([]);
         setAudioTracks([]);
+        setSpeakingIds(new Set());
       });
       await nextRoom.connect(result.url, result.token);
       roomRef.current = nextRoom;
@@ -290,6 +361,7 @@ export function SmashLounge({
     setMicrophoneEnabled(false);
     setParticipants([]);
     setAudioTracks([]);
+    setSpeakingIds(new Set());
   }
 
   async function toggleMicrophone() {
@@ -308,13 +380,26 @@ export function SmashLounge({
     }
   }
 
+  function insertAtCursor(value: string) {
+    const input = messageInputRef.current;
+    const focusedInput = input && input === document.activeElement ? input : null;
+    const start = focusedInput?.selectionStart ?? messageText.length;
+    const end = focusedInput?.selectionEnd ?? messageText.length;
+    const nextText = `${messageText.slice(0, start)}${value}${messageText.slice(end)}`;
+    setMessageText(nextText);
+    requestAnimationFrame(() => {
+      input?.focus();
+      input?.setSelectionRange(start + value.length, start + value.length);
+    });
+  }
+
   async function sendMessage(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!room || !messageText.trim() || busy) return;
     setBusy(true);
     setError("");
     try {
-      const result = await postSmashLoungeMessage(room.id, messageText);
+      const result = await postSmashLoungeMessage(room.id, messageText, replyingTo?.id ?? null);
       setMessages((current) => current.some((message) => message.id === result.id)
         ? current
         : [...current, {
@@ -323,8 +408,36 @@ export function SmashLounge({
             moderated: false,
           }].slice(-100));
       setMessageText("");
+      setReplyingTo(null);
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Could not send your message.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function toggleReaction(messageId: string, emoji: string) {
+    if (!room || busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      const result = await toggleSmashLoungeReaction(room.id, messageId, emoji);
+      setReactions((current) => {
+        const matches = (reaction: LoungeReaction) =>
+          reaction.message_id === result.messageId &&
+          reaction.user_id === result.userId &&
+          reaction.emoji === result.emoji;
+        if (!result.active) return current.filter((reaction) => !matches(reaction));
+        return current.some(matches)
+          ? current
+          : [...current, {
+              message_id: result.messageId,
+              user_id: result.userId,
+              emoji: result.emoji,
+            }];
+      });
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Could not update your reaction.");
     } finally {
       setBusy(false);
     }
@@ -471,61 +584,106 @@ export function SmashLounge({
       {notice && <p className="form-success" role="status">{notice}</p>}
       {error && <p className="smash-error" role="alert">{error}</p>}
 
-      <div className="smash-lounge-layout">
-        <section className="panel smash-lounge-people">
-          <div className="admin-section-heading">
-            <div><h2>In the room</h2><p className="muted">Keep your mic muted when you’re not talking.</p></div>
-            <span className="admin-count">{participants.length + (connected ? 1 : 0)}</span>
+      <div className="smash-lounge-live-layout">
+        <section className="panel smash-lounge-stage">
+          <div className="smash-lounge-stage-heading">
+            <div>
+              <span className="eyebrow"><i className="smash-lounge-live-dot" /> LIVE STAGE</span>
+              <p className="muted">The ring lights up when someone is speaking.</p>
+            </div>
+            <span className="smash-lounge-viewer-count">
+              <i aria-hidden="true">◉</i> {participants.length + (connected ? 1 : 0)} in voice
+            </span>
           </div>
-          <ul className="smash-lounge-participants">
-            {connected && (
-              <li>
-                <span><i className="smash-lounge-avatar">{username.slice(0, 1).toUpperCase()}</i>{username} (you){isHost ? " · host" : ""}</span>
-                <strong>{mutedIds.has(userId) ? "Muted by host" : microphoneEnabled ? "Mic on" : "Listening"}</strong>
-              </li>
-            )}
-            {participants.map((participant) => (
-              <li key={participant.id}>
-                <span>
-                  <i className="smash-lounge-avatar">{participant.name.slice(0, 1).toUpperCase()}</i>
-                  {participant.name}{participant.id === room.host_id ? " · host" : ""}
-                </span>
-                <div className="smash-lounge-person-actions">
-                  <strong>{mutedIds.has(participant.id) ? "Muted by host" : "Mic available"}</strong>
-                  {isHost && participant.id !== room.host_id && (
-                    <>
-                      <button
-                        className="text-button"
-                        disabled={busy}
-                        onClick={() => void moderateParticipant(participant.id, !mutedIds.has(participant.id))}
-                        type="button"
-                      >
-                        {mutedIds.has(participant.id) ? "Allow mic" : "Mute"}
-                      </button>
-                      <button
-                        className="text-button danger"
-                        disabled={busy}
-                        onClick={() => void removeParticipant(participant.id)}
-                        type="button"
-                      >
-                        Remove
-                      </button>
-                    </>
-                  )}
-                </div>
-              </li>
-            ))}
-            {!connected && !participants.length && (
-              <li className="muted">Join the voice room to see who’s talking.</li>
-            )}
-          </ul>
-          {isHost && <p className="smash-lounge-host-note">As host, you can mute speakers, remove participants, moderate chat, or end the room.</p>}
+          {connected || participants.length ? (
+            <div className="smash-lounge-speaker-grid">
+              {connected && (
+                <article className="smash-lounge-speaker">
+                  <i
+                    className={`smash-lounge-avatar smash-lounge-avatar-ring${speakingIds.has(userId) ? " is-speaking" : ""}`}
+                  >
+                    {username.slice(0, 1).toUpperCase()}
+                  </i>
+                  <strong>{username} <span>(you)</span></strong>
+                  <small>
+                    {speakingIds.has(userId)
+                      ? "Speaking now"
+                      : mutedIds.has(userId)
+                        ? "Muted by host"
+                        : microphoneEnabled
+                          ? "Mic on"
+                          : "Listening"}
+                  </small>
+                </article>
+              )}
+              {participants.map((participant) => (
+                <article className="smash-lounge-speaker" key={participant.id}>
+                  <i
+                    className={`smash-lounge-avatar smash-lounge-avatar-ring${speakingIds.has(participant.id) ? " is-speaking" : ""}`}
+                  >
+                    {participant.name.slice(0, 1).toUpperCase()}
+                  </i>
+                  <strong>
+                    {participant.name}
+                    {participant.id === room.host_id && <span> · host</span>}
+                  </strong>
+                  <small>
+                    {speakingIds.has(participant.id)
+                      ? "Speaking now"
+                      : mutedIds.has(participant.id)
+                        ? "Muted by host"
+                        : "In the room"}
+                  </small>
+                  <div className="smash-lounge-speaker-actions">
+                    <button
+                      className="text-button"
+                      onClick={() => insertAtCursor(`@${participant.name} `)}
+                      type="button"
+                    >
+                      @ Tag
+                    </button>
+                    {isHost && participant.id !== room.host_id && (
+                      <>
+                        <button
+                          className="text-button"
+                          disabled={busy}
+                          onClick={() => void moderateParticipant(participant.id, !mutedIds.has(participant.id))}
+                          type="button"
+                        >
+                          {mutedIds.has(participant.id) ? "Allow mic" : "Mute"}
+                        </button>
+                        <button
+                          className="text-button danger"
+                          disabled={busy}
+                          onClick={() => void removeParticipant(participant.id)}
+                          type="button"
+                        >
+                          Remove
+                        </button>
+                      </>
+                    )}
+                  </div>
+                </article>
+              ))}
+            </div>
+          ) : (
+            <div className="smash-lounge-stage-empty">
+              <span aria-hidden="true">✦</span>
+              <h3>Take the stage</h3>
+              <p>Join voice to appear here, talk with the room, and light up your speaker ring.</p>
+            </div>
+          )}
+          {isHost && (
+            <p className="smash-lounge-host-note">
+              As host, you can mute speakers, remove participants, moderate chat, or end the room.
+            </p>
+          )}
           {audioTracks.map((track) => <RemoteAudio key={track.sid} track={track} />)}
         </section>
 
         <section className="panel smash-lounge-chat">
           <div className="admin-section-heading">
-            <div><h2>Live chat</h2><p className="muted">Share a thought while the conversation is going.</p></div>
+            <div><h2>Live chat</h2><p className="muted">Tag someone in the room or reply to a message.</p></div>
             <span className="admin-count">{messages.length} messages</span>
           </div>
           <div aria-live="polite" className="smash-lounge-messages" role="log">
@@ -537,32 +695,120 @@ export function SmashLounge({
                     {new Date(message.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
                   </time>
                 </div>
-                <p>{message.body}</p>
-                {message.moderated && <small>Removed by host</small>}
-                {isHost && !message.moderated && (
+                {message.reply_to_message_id && (
                   <button
-                    className="text-button danger"
-                    disabled={busy}
-                    onClick={() => void removeMessage(message.id)}
+                    className="smash-lounge-reply-context"
+                    onClick={() => {
+                      const parent = messages.find((candidate) => candidate.id === message.reply_to_message_id);
+                      if (parent) setReplyingTo(parent);
+                    }}
                     type="button"
                   >
-                    Remove message
+                    ↳ Replying to {messages.find((candidate) => candidate.id === message.reply_to_message_id)?.username ?? "an earlier message"}
                   </button>
+                )}
+                <p>
+                  {message.body.split(/(@[^\s]+)/g).map((part, index) =>
+                    part.startsWith("@")
+                      ? <span className="smash-lounge-mention" key={`${message.id}-mention-${index}`}>{part}</span>
+                      : part,
+                  )}
+                </p>
+                {message.moderated && <small>Removed by host</small>}
+                {!message.moderated && (
+                  <>
+                    <div className="smash-lounge-reactions" aria-label="Message reactions">
+                      {reactionEmojis.map((emoji) => {
+                        const matching = reactions.filter(
+                          (reaction) => reaction.message_id === message.id && reaction.emoji === emoji,
+                        );
+                        const active = matching.some((reaction) => reaction.user_id === userId);
+                        return (
+                          <button
+                            aria-label={`${active ? "Remove" : "Add"} ${emoji} reaction${matching.length ? `, ${matching.length} reactions` : ""}`}
+                            aria-pressed={active}
+                            className={active ? "is-active" : ""}
+                            disabled={busy}
+                            key={emoji}
+                            onClick={() => void toggleReaction(message.id, emoji)}
+                            type="button"
+                          >
+                            {emoji}{matching.length > 0 && <span>{matching.length}</span>}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <div className="smash-lounge-message-actions">
+                      <button
+                        className="text-button"
+                        onClick={() => {
+                          setReplyingTo(message);
+                          requestAnimationFrame(() => messageInputRef.current?.focus());
+                        }}
+                        type="button"
+                      >
+                        Reply
+                      </button>
+                      {isHost && (
+                        <button
+                          className="text-button danger"
+                          disabled={busy}
+                          onClick={() => void removeMessage(message.id)}
+                          type="button"
+                        >
+                          Remove
+                        </button>
+                      )}
+                    </div>
+                  </>
                 )}
               </article>
             )) : <p className="muted">No messages yet. Say hello and get the gist going.</p>}
             <div ref={messagesEndRef} />
           </div>
+          {replyingTo && (
+            <div className="smash-lounge-replying">
+              <span>
+                Replying to <strong>{replyingTo.username}</strong>
+                <small>{replyingTo.body}</small>
+              </span>
+              <button
+                aria-label="Cancel reply"
+                onClick={() => setReplyingTo(null)}
+                type="button"
+              >
+                ×
+              </button>
+            </div>
+          )}
           <form className="smash-lounge-message-form" onSubmit={(event) => void sendMessage(event)}>
             <label className="sr-only" htmlFor="smash-lounge-message">Write a message</label>
-            <input
+            <textarea
               id="smash-lounge-message"
+              ref={messageInputRef}
               maxLength={500}
               onChange={(event) => setMessageText(event.currentTarget.value)}
-              placeholder="Type a message…"
+              placeholder="Say something to the room…"
+              rows={2}
               value={messageText}
             />
-            <button className="button" disabled={busy || !messageText.trim()} type="submit">Send</button>
+            <div className="smash-lounge-composer-tools">
+              <div aria-label="Insert emoji" className="smash-lounge-emoji-picker">
+                {composerEmojis.map((emoji) => (
+                  <button
+                    aria-label={`Insert ${emoji}`}
+                    key={emoji}
+                    onClick={() => insertAtCursor(`${emoji} `)}
+                    type="button"
+                  >
+                    {emoji}
+                  </button>
+                ))}
+              </div>
+              <button className="button" disabled={busy || !messageText.trim()} type="submit">
+                {busy ? "Sending…" : "Send"}
+              </button>
+            </div>
           </form>
         </section>
       </div>

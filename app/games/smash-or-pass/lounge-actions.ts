@@ -9,6 +9,7 @@ import { createAdminSupabase } from "@/lib/supabase/admin";
 const uuid = z.string().uuid();
 const roomNameSchema = z.string().trim().min(3).max(80);
 const messageSchema = z.string().trim().min(1).max(500);
+const reactionEmojiSchema = z.enum(["❤️", "😂", "🔥", "👏", "😮", "🥰"]);
 
 function liveKitRoomName(roomId: string) {
   return `smash-lounge-${roomId}`;
@@ -59,11 +60,19 @@ export async function createSmashLoungeRoom(name: string) {
   refreshLounge();
 }
 
-export async function postSmashLoungeMessage(roomId: string, body: string) {
+export async function postSmashLoungeMessage(
+  roomId: string,
+  body: string,
+  replyToMessageId: string | null = null,
+) {
   const parsedRoomId = uuid.safeParse(roomId);
   const parsedBody = messageSchema.safeParse(body);
   if (!parsedRoomId.success || !parsedBody.success) {
     throw new Error("Enter a message of 1 to 500 characters");
+  }
+  const parsedReplyId = replyToMessageId === null ? null : uuid.safeParse(replyToMessageId);
+  if (parsedReplyId && !parsedReplyId.success) {
+    throw new Error("Choose a valid message to reply to");
   }
   const { user, profile, supabase } = await requireApprovedMember("smash-lounge.message", 60);
   const { data: room, error: roomError } = await supabase
@@ -83,20 +92,86 @@ export async function postSmashLoungeMessage(roomId: string, body: string) {
   if (controlError) throw new Error("Could not check your chat permissions");
   if (control?.removed_at) throw new Error("The host removed you from this lounge");
 
+  const parentMessageId = parsedReplyId?.data ?? null;
+  if (parentMessageId) {
+    const { data: parent, error: parentError } = await supabase
+      .from("smash_lounge_messages")
+      .select("id")
+      .eq("id", parentMessageId)
+      .eq("room_id", room.id)
+      .is("moderated_at", null)
+      .maybeSingle();
+    if (parentError) throw new Error("Could not check the message you are replying to");
+    if (!parent) throw new Error("That message can no longer be replied to");
+  }
+
   const { data: message, error } = await supabase
     .from("smash_lounge_messages")
     .insert({
       room_id: room.id,
       author_id: user.id,
       body: parsedBody.data,
+      reply_to_message_id: parentMessageId,
     })
-    .select("id,room_id,author_id,body,created_at")
+    .select("id,room_id,author_id,body,created_at,reply_to_message_id")
     .single();
   if (error || !message) {
     console.error("Could not post Smash lounge message", error?.message);
     throw new Error("Could not post your message");
   }
   return { ...message, username: profile.username, moderated: false };
+}
+
+export async function toggleSmashLoungeReaction(
+  roomId: string,
+  messageId: string,
+  emoji: string,
+) {
+  const parsedRoomId = uuid.safeParse(roomId);
+  const parsedMessageId = uuid.safeParse(messageId);
+  const parsedEmoji = reactionEmojiSchema.safeParse(emoji);
+  if (!parsedRoomId.success || !parsedMessageId.success || !parsedEmoji.success) {
+    throw new Error("Invalid lounge reaction");
+  }
+
+  const { user, supabase } = await requireApprovedMember("smash-lounge.react", 120);
+  const { data: message, error: messageError } = await supabase
+    .from("smash_lounge_messages")
+    .select("id")
+    .eq("id", parsedMessageId.data)
+    .eq("room_id", parsedRoomId.data)
+    .is("moderated_at", null)
+    .maybeSingle();
+  if (messageError) throw new Error("Could not check the message reaction");
+  if (!message) throw new Error("That message is no longer available");
+
+  const { data: existing, error: existingError } = await supabase
+    .from("smash_lounge_message_reactions")
+    .select("message_id")
+    .eq("message_id", message.id)
+    .eq("user_id", user.id)
+    .eq("emoji", parsedEmoji.data)
+    .maybeSingle();
+  if (existingError) throw new Error("Could not load your reaction");
+
+  if (existing) {
+    const { error } = await supabase
+      .from("smash_lounge_message_reactions")
+      .delete()
+      .eq("message_id", message.id)
+      .eq("user_id", user.id)
+      .eq("emoji", parsedEmoji.data);
+    if (error) throw new Error("Could not remove your reaction");
+    return { messageId: message.id, userId: user.id, emoji: parsedEmoji.data, active: false };
+  }
+
+  const { error } = await supabase.from("smash_lounge_message_reactions").insert({
+    message_id: message.id,
+    user_id: user.id,
+    emoji: parsedEmoji.data,
+  });
+  if (error) throw new Error("Could not add your reaction");
+  return { messageId: message.id, userId: user.id, emoji: parsedEmoji.data, active: true };
 }
 
 export async function moderateSmashLoungeParticipant(

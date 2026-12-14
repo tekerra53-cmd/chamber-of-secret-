@@ -377,29 +377,58 @@ h1,h2,h3,.brand{font-family:Cinzel,Georgia,serif}
 .smash-lounge-live-dot{display:inline-block;width:8px;height:8px;margin-right:6px;border-radius:50%;background:#df5542;box-shadow:0 0 10px rgba(223,85,66,.8);animation:lounge-live-pulse 1.5s ease-in-out infinite}
 @keyframes lounge-live-pulse{50%{opacity:.42;box-shadow:0 0 2px rgba(223,85,66,.35)}}
 .smash-lounge-voice-controls{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
-.smash-lounge-layout{display:grid;grid-template-columns:minmax(240px,.8fr) minmax(0,1.2fr);gap:14px;margin-top:14px}
-.smash-lounge-layout>.panel{min-width:0;margin:0}
-.smash-lounge-participants{display:grid;gap:5px;margin:0;padding:0;list-style:none}
-.smash-lounge-participants>li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid rgba(185,163,106,.14);color:var(--bone);font-size:12px}
-.smash-lounge-participants>li>span{display:flex;align-items:center;gap:8px}
-.smash-lounge-participants strong{color:var(--gold);font-size:10px}
+.smash-lounge-live-layout{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(320px,.9fr);min-height:min(74vh,740px);gap:14px;margin-top:14px}
+.smash-lounge-live-layout>.panel{min-width:0;margin:0}
+.smash-lounge-stage{display:flex;min-height:500px;flex-direction:column;overflow:hidden;background:radial-gradient(ellipse at 50% 36%,rgba(105,70,38,.22),transparent 58%),linear-gradient(145deg,#14130f,#090a09 72%)}
+.smash-lounge-stage-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:14px;border-bottom:1px solid rgba(185,163,106,.17)}
+.smash-lounge-stage-heading p{margin:5px 0 0;font-size:10px}
+.smash-lounge-viewer-count{color:var(--antique-gold);font-size:10px;white-space:nowrap}
+.smash-lounge-viewer-count i{margin-right:4px;color:#dc6650;font-style:normal}
+.smash-lounge-speaker-grid{display:grid;flex:1;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));align-content:center;gap:16px;padding:20px 4px}
+.smash-lounge-speaker{display:flex;min-width:0;flex-direction:column;align-items:center;gap:8px;padding:18px 9px;border:1px solid rgba(185,163,106,.14);background:rgba(5,6,6,.45);text-align:center}
+.smash-lounge-speaker strong{max-width:100%;overflow:hidden;color:var(--bone);font-size:11px;text-overflow:ellipsis;white-space:nowrap}
+.smash-lounge-speaker strong span,.smash-lounge-speaker small{color:var(--ash);font-size:9px;font-weight:400}
 .smash-lounge-avatar{display:grid;place-items:center;width:30px;height:30px;border:1px solid var(--line);border-radius:50%;background:#201b11;color:var(--antique-gold);font-size:12px;font-style:normal;font-weight:800}
-.smash-lounge-person-actions{display:flex;align-items:center;flex-wrap:wrap;justify-content:flex-end;gap:7px}
+.smash-lounge-avatar-ring{position:relative;width:72px;height:72px;border:2px solid rgba(226,194,127,.56);background:radial-gradient(circle at 35% 30%,#51402a,#17130d 70%);font-size:25px;box-shadow:0 0 18px rgba(226,194,127,.12)}
+.smash-lounge-avatar-ring::before{position:absolute;inset:-7px;border:2px solid transparent;border-radius:50%;content:"";transition:border-color .2s,box-shadow .2s}
+.smash-lounge-avatar-ring.is-speaking{border-color:#f0c76e;box-shadow:0 0 20px rgba(240,199,110,.48)}
+.smash-lounge-avatar-ring.is-speaking::before{border-color:#e4a95c;box-shadow:0 0 12px rgba(236,120,67,.62);animation:speaker-ring-pulse 1.15s ease-out infinite}
+@keyframes speaker-ring-pulse{0%{transform:scale(.92);opacity:.95}100%{transform:scale(1.18);opacity:.15}}
+.smash-lounge-speaker-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:4px}
+.smash-lounge-stage-empty{display:flex;flex:1;flex-direction:column;align-items:center;justify-content:center;padding:30px;text-align:center}
+.smash-lounge-stage-empty>span{display:grid;place-items:center;width:78px;height:78px;margin-bottom:12px;border:1px solid rgba(226,194,127,.3);border-radius:50%;color:var(--antique-gold);font-size:30px;box-shadow:0 0 28px rgba(226,194,127,.12)}
+.smash-lounge-stage-empty h3{margin:4px 0;color:var(--bone);font:20px Cinzel,Georgia,serif}
+.smash-lounge-stage-empty p{max-width:280px;color:var(--ash);font-size:11px;line-height:1.6}
 .smash-lounge-host-note{margin:13px 0 0;color:var(--ash);font-size:10px;line-height:1.6}
-.smash-lounge-chat{display:flex;min-height:430px;flex-direction:column}
-.smash-lounge-messages{display:flex;min-height:260px;max-height:480px;flex:1;flex-direction:column;gap:9px;overflow:auto;padding:12px 2px}
+.smash-lounge-chat{display:flex;min-height:500px;max-height:min(74vh,740px);flex-direction:column}
+.smash-lounge-chat>.admin-section-heading{flex:0 0 auto}
+.smash-lounge-messages{display:flex;min-height:0;flex:1;flex-direction:column;gap:9px;overflow:auto;padding:12px 2px}
 .smash-lounge-message{padding:9px 11px;border:1px solid rgba(185,163,106,.16);background:rgba(8,9,8,.7)}
 .smash-lounge-message>div{display:flex;align-items:center;gap:9px}
 .smash-lounge-message strong{color:var(--antique-gold);font-size:11px}
 .smash-lounge-message time,.smash-lounge-message small{color:var(--ash);font-size:9px}
 .smash-lounge-message p{margin:5px 0 0;color:#e3ddcf;font-size:12px;line-height:1.55;overflow-wrap:anywhere}
-.smash-lounge-message-form{display:flex;gap:8px;margin-top:auto;padding-top:10px;border-top:1px solid rgba(185,163,106,.2)}
-.smash-lounge-message-form input{min-width:0;flex:1}
-.smash-lounge-message-form .button{min-width:76px}
+.smash-lounge-mention{color:#efbd76;font-weight:700}
+.smash-lounge-reply-context{margin-top:7px;padding:0;border:0;background:none;color:var(--ash);font-size:9px;text-align:left;cursor:pointer}
+.smash-lounge-reactions{display:flex;flex-wrap:wrap;gap:5px;margin-top:9px}
+.smash-lounge-reactions button,.smash-lounge-emoji-picker button{display:inline-flex;min-width:34px;min-height:30px;align-items:center;justify-content:center;gap:4px;padding:4px 7px;border:1px solid rgba(185,163,106,.18);border-radius:15px;background:#11120f;color:var(--bone);font-size:12px;cursor:pointer}
+.smash-lounge-reactions button.is-active{border-color:var(--antique-gold);background:#292014;box-shadow:0 0 10px rgba(226,194,127,.14)}
+.smash-lounge-reactions button span{color:var(--ash);font-size:9px}
+.smash-lounge-message-actions{display:flex;gap:10px;margin-top:5px}
+.smash-lounge-replying{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;border-left:2px solid var(--antique-gold);background:rgba(226,194,127,.08);color:var(--ash);font-size:10px}
+.smash-lounge-replying span{display:grid;min-width:0;gap:3px}
+.smash-lounge-replying strong{color:var(--antique-gold)}
+.smash-lounge-replying small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.smash-lounge-replying button{border:0;background:none;color:var(--bone);font-size:19px;cursor:pointer}
+.smash-lounge-message-form{display:flex;flex:0 0 auto;flex-direction:column;gap:8px;margin-top:auto;padding-top:10px;border-top:1px solid rgba(185,163,106,.2)}
+.smash-lounge-message-form textarea{width:100%;min-height:54px;resize:vertical;padding:9px 11px;border:1px solid var(--line);border-radius:3px;background:#090a09;color:var(--bone);font:inherit;font-size:12px}
+.smash-lounge-composer-tools{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.smash-lounge-emoji-picker{display:flex;flex-wrap:wrap;gap:4px}
+.smash-lounge-emoji-picker button{min-width:32px;min-height:32px;border-radius:50%;padding:4px}
 .smash-lounge .text-button{padding:4px;color:var(--antique-gold);font-size:9px}
 .smash-lounge .text-button.danger{color:#e98a78}
 .smash-lounge button:disabled{opacity:.55;cursor:not-allowed}
-@media(max-width:720px){.smash-lounge-layout{grid-template-columns:1fr}.smash-lounge-header{align-items:flex-start;flex-direction:column}.smash-lounge-voice-controls{justify-content:flex-start}.smash-lounge-chat{min-height:380px}}
-@media(max-width:480px){.smash-lounge-start{align-items:stretch;flex-direction:column}.smash-lounge-start label,.smash-lounge-start .button{width:100%}.smash-lounge-participants>li{align-items:flex-start;flex-direction:column}.smash-lounge-person-actions{justify-content:flex-start}}
-@media(prefers-reduced-motion:reduce){.smash-lounge-live-dot{animation:none}}
+@media(max-width:720px){.smash-lounge-live-layout{grid-template-columns:1fr}.smash-lounge-header{align-items:flex-start;flex-direction:column}.smash-lounge-voice-controls{justify-content:flex-start}.smash-lounge-stage{min-height:360px}.smash-lounge-chat{min-height:min(520px,72vh);max-height:72vh}}
+@media(max-width:480px){.smash-lounge-start{align-items:stretch;flex-direction:column}.smash-lounge-start label,.smash-lounge-start .button{width:100%}.smash-lounge-stage{min-height:330px}.smash-lounge-speaker-grid{grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:9px;padding:12px 0}.smash-lounge-speaker{padding:14px 5px}.smash-lounge-composer-tools{align-items:flex-end}.smash-lounge-emoji-picker{max-width:220px}}
+@media(prefers-reduced-motion:reduce){.smash-lounge-live-dot,.smash-lounge-avatar-ring.is-speaking::before{animation:none}}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
