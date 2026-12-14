@@ -39,7 +39,7 @@ export default async function SmashLoungePage() {
   }
 
   return (
-    <main className="lounge-page">
+    <main className={`lounge-page${room ? " lounge-page-active" : ""}`}>
       <header className="lounge-topbar">
         <Link aria-label="Back" className="lounge-back" href="/games/smash-or-pass">
           <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6" /></svg>

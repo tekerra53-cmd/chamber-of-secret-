@@ -148,7 +148,7 @@ export function SmashLounge({
     ...participants.map((participant) => ({ ...participant, isSelf: false })),
   ];
   const activeSpeakers = attendees.filter((participant) => speakingIds.has(participant.id));
-  const featuredSpeakers = (activeSpeakers.length ? activeSpeakers : attendees).slice(0, 4);
+  const featuredSpeakers = (activeSpeakers.length ? activeSpeakers : attendees).slice(0, 3);
   const visibleAttendees = attendees.filter((participant) =>
     participant.name.toLowerCase().includes(participantSearch.trim().toLowerCase()),
   );
@@ -669,11 +669,7 @@ export function SmashLounge({
               {participants.length + (connected ? 1 : 0)} in voice
             </span>
           </div>
-          <div className="smash-lounge-stage-empty">
-            <h3>Take the stage</h3>
-            <p>Join voice to appear here, talk with the room, and light up your speaker ring.</p>
-          </div>
-          {featuredSpeakers.length > 0 && (
+          {featuredSpeakers.length > 0 ? (
             <div className="smash-lounge-featured-grid">
               {featuredSpeakers.map((participant) => (
                 <article className="smash-lounge-featured-speaker" key={participant.id}>
@@ -698,6 +694,11 @@ export function SmashLounge({
                   </small>
                 </article>
               ))}
+            </div>
+          ) : (
+            <div className="smash-lounge-stage-empty">
+              <h3>Take the stage</h3>
+              <p>Join voice to appear here, talk with the room, and light up your speaker ring.</p>
             </div>
           )}
           {activeSpeakers.length > featuredSpeakers.length && (
@@ -727,7 +728,7 @@ export function SmashLounge({
             <div className="smash-lounge-attendees-empty-card">Join voice to see who's here.</div>
           )}
           <ul className="smash-lounge-attendee-list">
-            {visibleAttendees.map((participant) => (
+            {visibleAttendees.slice(0, 3).map((participant) => (
               <li
                 className={speakingIds.has(participant.id) ? "is-speaking" : ""}
                 key={participant.id}

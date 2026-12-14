@@ -546,3 +546,28 @@ h1,h2,h3,.brand{font-family:Cinzel,Georgia,serif}
   .smash-lounge-redesign .smash-lounge-message-form textarea{min-height:36px;padding:9px 11px;font-size:10px}
   .smash-lounge-redesign .smash-lounge-message-form .button{width:36px;height:36px;min-height:36px}
 }
+@media(max-width:480px){
+  html:has(.lounge-page-active),body:has(.lounge-page-active){height:100%;min-height:0;overflow:hidden}
+  .lounge-page-active{position:fixed;top:0;left:50%;display:flex;width:min(100%,520px);height:100vh;height:100dvh;min-height:0;margin:0;padding-bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);flex-direction:column;overflow:hidden}
+  .lounge-page-active .lounge-topbar{flex:0 0 auto}
+  .lounge-page-active .smash-lounge-redesign{display:flex;min-height:0;flex:1;flex-direction:column;overflow:hidden}
+  .lounge-page-active .smash-lounge-header{flex:0 0 auto}
+  .lounge-page-active .smash-lounge-live-layout{display:grid;min-height:0;flex:1;grid-template-rows:auto minmax(0,1fr) clamp(112px,17svh,148px);gap:7px;overflow:hidden}
+  .lounge-page-active .smash-lounge-stage{min-height:0;overflow:hidden}
+  .lounge-page-active .smash-lounge-featured-grid{grid-template-columns:repeat(3,minmax(0,1fr));max-height:none;overflow:hidden;padding:0}
+  .lounge-page-active .smash-lounge-featured-speaker{gap:4px;padding:5px 3px}
+  .lounge-page-active .smash-lounge-avatar-ring{width:42px;height:42px;font-size:16px}
+  .lounge-page-active .smash-lounge-featured-speaker strong{font-size:9px}
+  .lounge-page-active .smash-lounge-featured-speaker small{font-size:8px}
+  .lounge-page-active .smash-lounge-attendees{min-height:0;overflow:hidden}
+  .lounge-page-active .smash-lounge-attendee-list{max-height:126px;overflow:hidden}
+  .lounge-page-active .smash-lounge-chat{min-height:0;height:100%;overflow:hidden}
+  .lounge-page-active .smash-lounge-messages{min-height:0;max-height:none;overflow:auto}
+}
+@media(max-width:480px) and (max-height:700px){
+  .lounge-page-active .smash-lounge-live-layout{grid-template-rows:auto minmax(0,1fr) 100px}
+  .lounge-page-active .smash-lounge-stage{gap:3px;padding:7px}
+  .lounge-page-active .smash-lounge-featured-grid{max-height:48px}
+  .lounge-page-active .smash-lounge-avatar-ring{width:32px;height:32px}
+  .lounge-page-active .smash-lounge-attendee-list{max-height:84px}
+}
