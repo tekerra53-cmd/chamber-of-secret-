@@ -533,3 +533,37 @@ h1,h2,h3,.brand{font-family:Cinzel,Georgia,serif}
 @media(min-width:700px){.lounge-page{padding:22px 18px 38px}.smash-lounge-redesign{gap:16px}.smash-lounge-stage-visual{height:290px}}
 @media(max-width:420px){.lounge-page{padding-right:10px;padding-left:10px}.smash-lounge-redesign .smash-lounge-header{gap:8px;padding:12px}.smash-lounge-redesign .smash-lounge-header h2{font-size:19px}.smash-lounge-redesign .smash-lounge-voice-controls{flex-basis:118px}.smash-lounge-stage-visual{height:250px}.smash-lounge-redesign .smash-lounge-stage-empty h3{font-size:25px}.smash-lounge-redesign .smash-lounge-stage-empty p{font-size:13px}}
 @media(prefers-reduced-motion:reduce){.smash-lounge-redesign .smash-lounge-voice-controls .button{transition:none}}
+@media(max-width:480px){
+  .lounge-page{padding-top:4px;padding-bottom:12px}
+  .lounge-topbar{height:38px;margin-bottom:7px}
+  .smash-lounge-redesign{gap:9px}
+  .smash-lounge-redesign .smash-lounge-header{min-height:84px;flex-direction:row;gap:8px;padding:10px 11px}
+  .smash-lounge-redesign .smash-lounge-header>div:first-child{min-width:0;flex:1}
+  .smash-lounge-redesign .smash-lounge-header h2{overflow:hidden;font-size:18px;text-overflow:ellipsis;white-space:nowrap}
+  .smash-lounge-redesign .smash-lounge-header .muted{overflow:hidden;font-size:10px;text-overflow:ellipsis;white-space:nowrap}
+  .smash-lounge-redesign .smash-lounge-voice-controls{flex:0 0 112px;gap:4px}
+  .smash-lounge-redesign .smash-lounge-voice-controls .button{min-height:36px;font-size:12px}
+  .smash-lounge-redesign .smash-lounge-voice-controls .button-secondary{min-height:27px;padding:0 7px;font-size:9px}
+  .smash-lounge-redesign .smash-lounge-live-layout{gap:8px}
+  .smash-lounge-stage-visual{height:194px}
+  .smash-lounge-stage-orbit{top:29px;width:132px;height:132px}
+  .smash-lounge-stage-disc{width:84px;height:84px}
+  .smash-lounge-stage-disc span{font-size:44px}
+  .smash-lounge-stage-floor{bottom:9px;height:53px}
+  .smash-lounge-stage-floor i{height:23px}
+  .smash-lounge-stage-floor i:first-child{top:-11px}
+  .smash-lounge-stage-floor i:nth-child(2){top:2px}
+  .smash-lounge-stage-floor i:nth-child(3){top:15px}
+  .smash-lounge-redesign .smash-lounge-stage-empty h3{font-size:24px}
+  .smash-lounge-redesign .smash-lounge-stage-empty p{font-size:12px;line-height:1.4}
+  .smash-lounge-redesign .smash-lounge-attendee-heading{margin-bottom:6px}
+  .smash-lounge-redesign .smash-lounge-attendee-heading h3{font-size:16px}
+  .smash-lounge-redesign .smash-lounge-attendee-heading input{min-height:35px;font-size:11px}
+  .smash-lounge-redesign .smash-lounge-attendees-empty-card{min-height:62px;font-size:12px}
+  .smash-lounge-redesign .smash-lounge-host-note{display:none}
+  .smash-lounge-redesign .smash-lounge-chat{padding:10px 11px}
+  .smash-lounge-redesign .smash-lounge-chat .admin-section-heading h2{font-size:14px}
+  .smash-lounge-redesign .smash-lounge-message-form{margin-top:5px}
+  .smash-lounge-redesign .smash-lounge-message-form textarea{min-height:36px;padding:9px 11px;font-size:10px}
+  .smash-lounge-redesign .smash-lounge-message-form .button{width:36px;height:36px;min-height:36px}
+}
