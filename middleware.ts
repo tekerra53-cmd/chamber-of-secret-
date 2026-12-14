@@ -6,6 +6,9 @@ export async function middleware(request: NextRequest) {
   const supabaseOrigin = process.env.NEXT_PUBLIC_SUPABASE_URL
     ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).origin
     : "";
+  const supabaseRealtimeOrigin = supabaseOrigin
+    .replace(/^https:/i, "wss:")
+    .replace(/^http:/i, "ws:");
   const liveKitMatch = process.env.LIVEKIT_URL?.match(/^(wss?):\/\/([^/?#]+)/i);
   const liveKitHost = liveKitMatch?.[2].toLowerCase();
   const liveKitOrigins = liveKitMatch
@@ -26,7 +29,7 @@ export async function middleware(request: NextRequest) {
     `img-src 'self' data: blob: ${supabaseOrigin}`,
     "media-src 'self' blob: " + supabaseOrigin,
     "font-src 'self' data:",
-    `connect-src 'self' ${[supabaseOrigin, ...liveKitOrigins].filter(Boolean).join(" ")}`,
+    `connect-src 'self' ${[supabaseOrigin, supabaseRealtimeOrigin, ...liveKitOrigins].filter(Boolean).join(" ")}`,
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",
