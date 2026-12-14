@@ -101,6 +101,9 @@ export function SmashLounge({
   const [participants, setParticipants] = useState<LoungeParticipant[]>([]);
   const [audioTracks, setAudioTracks] = useState<Track[]>([]);
   const [speakingIds, setSpeakingIds] = useState(() => new Set<string>());
+  const [chatRealtimeStatus, setChatRealtimeStatus] = useState<
+    "connecting" | "live" | "reconnecting" | "error"
+  >("connecting");
   const [mutedIds, setMutedIds] = useState(() => new Set(mutedUserIds));
   const [connected, setConnected] = useState(false);
   const [microphoneEnabled, setMicrophoneEnabled] = useState(false);
@@ -125,6 +128,7 @@ export function SmashLounge({
     if (!room) return;
     const supabase = createClient();
     supabaseRef.current = supabase;
+    setChatRealtimeStatus("connecting");
     let active = true;
     const channel = supabase
       .channel(`smash-lounge-messages-${room.id}`)
@@ -209,8 +213,23 @@ export function SmashLounge({
           });
         },
       )
-      .subscribe((status) => {
-        if (status !== "SUBSCRIBED") return;
+      .subscribe((status, subscriptionError) => {
+        if (!active) return;
+        if (status === "CLOSED") {
+          setChatRealtimeStatus("reconnecting");
+          return;
+        }
+        if (status !== "SUBSCRIBED") {
+          setChatRealtimeStatus(
+            status === "CHANNEL_ERROR" || status === "TIMED_OUT" ? "error" : "connecting",
+          );
+          if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+            console.error("Smash lounge Realtime subscription failed", subscriptionError);
+            setError("Live chat updates could not connect. Refresh the page to retry.");
+          }
+          return;
+        }
+        setChatRealtimeStatus("live");
         void supabase
           .from("smash_lounge_messages")
           .select("id,room_id,author_id,body,created_at,moderated_at,reply_to_message_id,profiles:author_id(username)")
@@ -735,7 +754,19 @@ export function SmashLounge({
         <section className="panel smash-lounge-chat">
           <div className="admin-section-heading">
             <div><h2>Live chat</h2><p className="muted">Tag someone in the room or reply to a message.</p></div>
-            <span className="admin-count">{messages.length} messages</span>
+            <div className="smash-lounge-chat-status">
+              <span className={`smash-lounge-realtime-status is-${chatRealtimeStatus}`}>
+                <i aria-hidden="true" />
+                {chatRealtimeStatus === "live"
+                  ? "Live"
+                  : chatRealtimeStatus === "error"
+                    ? "Disconnected"
+                    : chatRealtimeStatus === "reconnecting"
+                      ? "Reconnecting"
+                      : "Connecting"}
+              </span>
+              <span className="admin-count">{messages.length} messages</span>
+            </div>
           </div>
           <div aria-live="polite" className="smash-lounge-messages" role="log">
             {messages.length ? messages.map((message) => (

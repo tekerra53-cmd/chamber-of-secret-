@@ -418,6 +418,13 @@ h1,h2,h3,.brand{font-family:Cinzel,Georgia,serif}
 .smash-lounge-host-note{margin:13px 0 0;color:var(--ash);font-size:10px;line-height:1.6}
 .smash-lounge-chat{display:flex;min-height:500px;max-height:min(74vh,740px);flex-direction:column}
 .smash-lounge-chat>.admin-section-heading{flex:0 0 auto}
+.smash-lounge-chat-status{display:flex;align-items:center;gap:8px}
+.smash-lounge-realtime-status{display:inline-flex;align-items:center;gap:5px;color:var(--ash);font-size:8px;white-space:nowrap}
+.smash-lounge-realtime-status i{width:7px;height:7px;border-radius:50%;background:#c59f54}
+.smash-lounge-realtime-status.is-live{color:#8fbd84}
+.smash-lounge-realtime-status.is-live i{background:#80bd70;box-shadow:0 0 7px rgba(128,189,112,.7)}
+.smash-lounge-realtime-status.is-error{color:#e98a78}
+.smash-lounge-realtime-status.is-error i{background:#df5542}
 .smash-lounge-messages{display:flex;min-height:0;flex:1;flex-direction:column;gap:9px;overflow:auto;padding:12px 2px}
 .smash-lounge-message{padding:9px 11px;border:1px solid rgba(185,163,106,.16);background:rgba(8,9,8,.7)}
 .smash-lounge-message>div{display:flex;align-items:center;gap:9px}
