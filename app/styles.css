@@ -627,3 +627,9 @@ h1,h2,h3,.brand{font-family:Cinzel,Georgia,serif}
   .lounge-page-active .smash-lounge-avatar-ring{width:32px;height:32px}
   .lounge-page-active .smash-lounge-attendee-list{max-height:84px}
 }
+.pwa-install-widget{position:fixed;right:max(14px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));z-index:60;display:grid;justify-items:end;gap:8px;max-width:min(340px,calc(100vw - 28px))}
+.pwa-install-button{min-height:42px;padding:0 15px;border:1px solid #d5bd79;border-radius:4px;background:linear-gradient(145deg,#322714,#17130d);color:#f2dfad;font-size:10px;font-weight:800;letter-spacing:.5px;box-shadow:0 6px 22px rgba(0,0,0,.5);cursor:pointer}
+.pwa-install-button:hover,.pwa-install-button:focus-visible{border-color:#f2dfad;background:#3a2c16;outline:2px solid rgba(226,194,127,.4);outline-offset:2px}
+.pwa-install-message{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border:1px solid #59472f;border-radius:4px;background:#11100e;color:#e5d7b6;font-size:10px;line-height:1.55;box-shadow:0 8px 26px rgba(0,0,0,.55)}
+.pwa-install-message button{flex:none;padding:0 2px;border:0;background:transparent;color:var(--ash);font-size:17px;line-height:1;cursor:pointer}
+@media(max-width:620px){.pwa-install-widget{right:max(10px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));max-width:min(320px,calc(100vw - 20px))}.pwa-install-button{min-height:40px}}

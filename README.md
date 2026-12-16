@@ -55,3 +55,7 @@ Next.js + Supabase foundation for the private gaming community. The application 
 ## Deployment
 
 Set the same environment variables in the deployment platform and apply database migrations before publishing. Do not deploy publicly until Google sign-in, authorization, backups, and production redirect URLs have been verified.
+
+## Install as an app
+
+The site is installable as a Progressive Web App when served over HTTPS. On supported browsers, choose **Install app** in the site or the browser menu. On iPhone or iPad, open the site in Safari, tap **Share**, then choose **Add to Home Screen**. The installed app still needs an internet connection; it does not cache game or account data for offline use.
