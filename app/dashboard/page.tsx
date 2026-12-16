@@ -1,47 +1,63 @@
-import Link from "next/link";
-import { redirect } from "next/navigation";
+import { GameLibrary } from "@/components/game-library";
 import { MemberHeader } from "@/components/member-header";
-import { createServerSupabase } from "@/lib/supabase/server";
+import { loadMemberPage } from "@/lib/member";
+import { fetchSmashRound } from "@/lib/smash";
 
 export default async function DashboardPage() {
-  const supabase = await createServerSupabase();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
-  const { data: profile, error: profileError } = await supabase
-    .from("profiles")
-    .select("username,status,username_set,avatar_id")
-    .eq("id", user.id)
-    .single();
-  if (profileError || !profile) throw new Error("Could not load your account profile");
-  if (profile?.status !== "approved") redirect("/pending");
-  if (!profile.username_set) redirect("/choose-username");
-  const { data: role, error: roleError } = await supabase
-    .from("admin_roles")
-    .select("role")
-    .eq("user_id", user.id)
-    .maybeSingle();
-  if (roleError) throw new Error("Could not verify account access");
-  const { data: announcements, error: announcementsError } = await supabase
-    .from("announcements")
-    .select("id,title,body,published_at")
-    .not("published_at", "is", null)
-    .order("published_at", { ascending: false })
-    .limit(5);
-  if (announcementsError) throw new Error("Could not load announcements");
+  const { supabase, profile, isAdmin } = await loadMemberPage();
+  const now = new Date().toISOString();
+  const [smashRound, seasonResult, announcementsResult] = await Promise.all([
+    fetchSmashRound(supabase),
+    supabase
+      .from("seasons")
+      .select("id")
+      .is("archived_at", null)
+      .lte("starts_at", now)
+      .gt("ends_at", now)
+      .maybeSingle(),
+    supabase
+      .from("announcements")
+      .select("id,title,body,published_at")
+      .not("published_at", "is", null)
+      .order("published_at", { ascending: false })
+      .limit(5),
+  ]);
+  if (seasonResult.error) throw new Error("Could not load the current season");
+  if (announcementsResult.error) throw new Error("Could not load announcements");
 
   return <main className="dashboard game-texture">
     <MemberHeader
-      active="chamber"
+      active="home"
       avatarId={profile.avatar_id}
-      eyebrow="Season one · The Chamber"
-      isAdmin={role?.role === "main_admin"}
-      subtitle="Every soul has a secret. Every secret has a price."
-      title={`Welcome, ${profile.username}`}
+      eyebrow="Your home"
+      isAdmin={isAdmin}
+      subtitle="Choose a game to start, or catch up on the latest Chamber updates."
+      title={`Welcome back, ${profile.username}`}
       username={profile.username}
     />
-    <section className="cards"><div className="stat-card"><small>Season points</small><strong>0</strong></div><div className="stat-card"><small>Individual rank</small><strong>Unranked</strong></div><div className="stat-card"><small>Team</small><strong>Unassigned</strong></div></section>
-    <section className="panel"><h2>Latest announcements</h2>{announcements?.length ? <div className="dashboard-announcements">{announcements.map((announcement) => <article key={announcement.id}><div className="announcement-date">{announcement.published_at ? new Date(announcement.published_at).toLocaleDateString() : ""}</div><h3>{announcement.title}</h3><p>{announcement.body}</p></article>)}</div> : <div className="empty">No announcements at this time.</div>}</section>
-    <section className="panel"><div className="admin-section-heading"><div><h2>Smash or Pass</h2><p className="muted">Play the current round or visit the hall of fame for past round results.</p></div><Link className="button" href="/games/smash-or-pass">Smash or Pass</Link></div></section>
-    <section className="panel"><div className="admin-section-heading"><div><h2>More games are coming</h2><p className="muted">Explore the upcoming games in the vault.</p></div><Link className="button-secondary" href="/games">Browse games</Link></div></section>
+    <GameLibrary
+      seasonActive={seasonResult.data !== null}
+      smashStatus={smashRound.pollStatus}
+    />
+    <section className="panel dashboard-updates" aria-labelledby="dashboard-updates-title">
+      <h2 id="dashboard-updates-title">Latest updates</h2>
+      {announcementsResult.data?.length ? (
+        <div className="dashboard-announcements">
+          {announcementsResult.data.map((announcement) => (
+            <article key={announcement.id}>
+              <div className="announcement-date">
+                {announcement.published_at
+                  ? new Date(announcement.published_at).toLocaleDateString()
+                  : ""}
+              </div>
+              <h3>{announcement.title}</h3>
+              <p>{announcement.body}</p>
+            </article>
+          ))}
+        </div>
+      ) : (
+        <div className="empty">No updates right now. Check back later.</div>
+      )}
+    </section>
   </main>;
 }

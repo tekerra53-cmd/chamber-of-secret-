@@ -11,7 +11,7 @@ export default async function LoginPage({
     <main className="auth-wrap"><section className="auth-card">
       <div className="auth-brand">♛ CHAMBER OF SECRETS</div>
       <h1>Enter the Chamber</h1>
-      <p className="muted centered">Sign in securely with your Google account.</p>
+      <p className="muted centered">Use the Google account linked to your Chamber membership.</p>
       {params.error === "google" && <div className="form-error" role="alert">Google sign-in could not be completed. Check that Google is enabled in Supabase, then try again.</div>}
       <GoogleSignInButton label="Continue with Google" />
       <p className="muted auth-bottom">New to the Chamber? <Link href="/register">Join now</Link></p>

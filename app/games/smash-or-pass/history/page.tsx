@@ -16,7 +16,7 @@ export default async function SmashOrPassHistoryPage() {
   return (
     <main className="dashboard game-texture">
       <MemberHeader
-        active="leaderboard"
+        active="games"
         avatarId={profile.avatar_id}
         eyebrow="The Arena · Hall of Fame"
         isAdmin={isAdmin}

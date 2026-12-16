@@ -36,10 +36,10 @@ export default async function ChooseUsernamePage({
     <main className="auth-wrap">
       <section className="auth-card">
         <div className="auth-brand">♛ CHAMBER OF SECRETS</div>
-        <h1>Choose your username</h1>
+        <div className="eyebrow account-status-label">Profile setup</div>
+        <h1>Set your public name</h1>
         <p className="muted centered">
-          This unique username is your public identity in the Chamber. Your Google
-          account ID remains private.
+          Other members will see this name. Your Google account ID stays private.
         </p>
         <form action={claimUsername} className="form">
           <div className="field">
@@ -53,7 +53,7 @@ export default async function ChooseUsernamePage({
               pattern="[A-Za-z0-9_-]{3,24}"
               required
             />
-            <small className="muted">3–24 letters, numbers, underscores, or hyphens.</small>
+            <small className="muted">Use 3–24 letters, numbers, underscores, or hyphens.</small>
           </div>
           {errorMessage && <div className="form-error" role="alert">{errorMessage}</div>}
           <button className="button">Enter the Chamber</button>

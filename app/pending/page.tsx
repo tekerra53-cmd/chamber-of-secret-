@@ -17,9 +17,33 @@ export default async function PendingPage() {
     redirect(profile.username_set ? "/dashboard" : "/choose-username");
   }
 
-  return <main className="auth-wrap"><section className="auth-card">
-    <div className="auth-brand">♛ CHAMBER OF SECRETS</div><h1>Account unavailable</h1>
-    <p className="muted centered">This account is currently <strong className="status">{profile.status}</strong> and cannot access the Chamber. Contact the Council if you think this is a mistake.</p>
-    <form action={signOut} className="auth-bottom"><button className="button-secondary">Sign out</button></form>
-  </section></main>;
+  const statusContent =
+    profile.status === "pending"
+      ? {
+          title: "Your account is being reviewed",
+          message: "You can return here later to check your access. Contact the Chamber Council if you think this is taking too long.",
+        }
+      : profile.status === "rejected"
+        ? {
+            title: "Access was not approved",
+            message: "This account cannot enter the Chamber. Contact the Council if you think this is a mistake.",
+          }
+        : {
+            title: "Your account is paused",
+            message: "This account cannot currently enter the Chamber. Contact the Council if you think this is a mistake.",
+          };
+
+  return (
+    <main className="auth-wrap">
+      <section className="auth-card">
+        <div className="auth-brand">♛ CHAMBER OF SECRETS</div>
+        <div className="eyebrow account-status-label">{profile.status} account</div>
+        <h1>{statusContent.title}</h1>
+        <p className="muted centered">{statusContent.message}</p>
+        <form action={signOut} className="auth-bottom">
+          <button className="button-secondary" type="submit">Sign out</button>
+        </form>
+      </section>
+    </main>
+  );
 }

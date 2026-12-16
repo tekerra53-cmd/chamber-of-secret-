@@ -633,3 +633,34 @@ h1,h2,h3,.brand{font-family:Cinzel,Georgia,serif}
 .pwa-install-message{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border:1px solid #59472f;border-radius:4px;background:#11100e;color:#e5d7b6;font-size:10px;line-height:1.55;box-shadow:0 8px 26px rgba(0,0,0,.55)}
 .pwa-install-message button{flex:none;padding:0 2px;border:0;background:transparent;color:var(--ash);font-size:17px;line-height:1;cursor:pointer}
 @media(max-width:620px){.pwa-install-widget{right:max(10px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));max-width:min(320px,calc(100vw - 20px))}.pwa-install-button{min-height:40px}}
+.dashboard{max-width:1260px;padding:clamp(22px,4vw,48px) clamp(14px,3vw,32px)}
+.game-hero{margin-bottom:30px;padding:2px 0 20px;border-bottom:1px solid var(--line)}
+.game-hero h1{margin:9px 0 8px;font-size:clamp(32px,5vw,46px)}
+.game-hero>.muted{max-width:72ch;font-size:14px;line-height:1.7}
+.member-nav{gap:10px;font-size:12px}
+.member-nav-links{gap:2px}
+.member-nav-account{gap:7px}
+.member-nav a{padding:0 10px}
+.game-library{margin:0 0 28px}
+.game-library-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;margin-bottom:14px}
+.game-library-heading h2{margin:5px 0;font:clamp(21px,3vw,27px) Cinzel,Georgia,serif}
+.game-library-heading p{margin:0;font-size:13px}
+.game-option-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:16px}
+.game-option-card{min-height:215px;padding:22px}
+.game-option-status{font-size:10px}
+.game-option-card h2,.game-option-card h3{margin:16px 0 8px;font:18px Cinzel,Georgia,serif}
+.game-option-card p{font-size:13px;line-height:1.65}
+.game-option-action{padding-top:20px;font-size:12px}
+.dashboard-updates{margin-top:24px;padding:22px}
+.dashboard-updates>h2{font-size:18px}
+.dashboard-announcements article{padding:16px}
+.dashboard-announcements h3{font-size:15px}
+.dashboard-announcements p{font-size:13px;line-height:1.7}
+.announcement-date{font-size:10px}
+.account-status-label{margin:16px 0 4px;text-align:center}
+.auth-card .muted{font-size:13px;line-height:1.7}
+.auth-card .form-error{font-size:13px;line-height:1.6}
+.button{font-size:13px}
+.button-secondary{font-size:12px}
+@media(max-width:900px){.member-nav{font-size:13px}}
+@media(max-width:620px){.game-hero{margin-bottom:22px;padding-bottom:16px}.game-library-heading{align-items:flex-start;flex-direction:column}.game-option-card{min-height:190px;padding:18px}.dashboard-updates{padding:16px}}

@@ -12,9 +12,12 @@ export default function Home() {
         </ResponsiveNav>
       </header>
       <section className="landing-hero">
-        <div className="eyebrow">A private competitive society</div>
-        <h1>Every soul has a secret.<br /><span>Every secret has a price.</span></h1>
-        <p>Enter the arena. Earn your place. Fight for the crown every fourteen days.</p>
+        <div className="eyebrow">A private gaming community</div>
+        <h1>Play games.<br /><span>Compete together.</span></h1>
+        <p>
+          Play Ludo with friends, vote in Smash or Pass, and race for the Death by Speed
+          leaderboard.
+        </p>
         <div className="landing-actions"><Link className="button" href="/register">Join the Chamber</Link><Link className="text-link" href="/login">Already a member? Sign in →</Link></div>
       </section>
       <footer>PRIVATE BY DESIGN <span>·</span> BUILT FOR THE CHAMBER</footer>

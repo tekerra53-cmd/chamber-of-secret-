@@ -27,7 +27,7 @@ export default async function DeathBySpeedHistoryPage() {
   return (
     <main className="dashboard game-texture">
       <MemberHeader
-        active="speed"
+        active="games"
         avatarId={profile.avatar_id}
         eyebrow="The Arcade · Hall of Fame"
         isAdmin={isAdmin}

@@ -82,7 +82,7 @@ export default async function SmashOrPassPage() {
   return (
     <main className="dashboard game-texture">
       <MemberHeader
-        active="game"
+        active="games"
         avatarId={profile.avatar_id}
         eyebrow={`The Arena · ${activeRound?.name ?? "Between rounds"}`}
         isAdmin={isAdmin}
