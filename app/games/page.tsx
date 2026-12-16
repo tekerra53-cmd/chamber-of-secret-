@@ -62,6 +62,16 @@ export default async function GamesPage() {
 
       <section className="game-option-grid" aria-label="Available and upcoming games">
         <Link
+          className="game-option-card game-option-ready"
+          href="/games/ludo"
+        >
+          <span className="game-option-status game-option-status-ready">Playable now</span>
+          <h2>Ludo Royale</h2>
+          <p>Race four tokens home in a local 2–4 player match.</p>
+          <span className="game-option-action">Enter the board →</span>
+        </Link>
+
+        <Link
           className={`game-option-card${smashPlayable ? " game-option-ready" : ""}`}
           href="/games/smash-or-pass"
         >

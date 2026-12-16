@@ -566,6 +566,60 @@ h1,h2,h3,.brand{font-family:Cinzel,Georgia,serif}
   .lounge-page-active .smash-lounge-chat{min-height:0;height:100%;overflow:hidden}
   .lounge-page-active .smash-lounge-messages{min-height:0;max-height:none;overflow:auto}
 }
+.ludo-panel{padding:16px;border:1px solid #59472f;border-radius:6px;background:radial-gradient(circle at 50% 20%,rgba(170,130,65,.08),transparent 32rem),#0b0b0a;box-shadow:0 20px 50px rgba(0,0,0,.35)}
+.ludo-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.ludo-player-count{display:flex;flex-wrap:wrap;gap:6px}
+.ludo-player-count button{min-height:36px;padding:7px 11px;border:1px solid var(--line);border-radius:3px;background:#141414;color:var(--ash);font-size:9px;font-weight:700;cursor:pointer}
+.ludo-player-count button.selected{border-color:var(--antique-gold);background:#211b12;color:var(--gold)}
+.ludo-layout{display:grid;grid-template-columns:minmax(0,760px) 220px;justify-content:center;gap:16px}
+.ludo-board-wrap{width:100%;max-width:760px}
+.ludo-board{display:grid;grid-template-columns:repeat(15,minmax(0,1fr));aspect-ratio:1;border:5px solid #3a3021;background:#ded5bd;box-shadow:0 16px 38px rgba(0,0,0,.5),inset 0 0 18px rgba(0,0,0,.25)}
+.ludo-cell{position:relative;display:grid;place-items:center;min-width:0;aspect-ratio:1;border:.5px solid rgba(70,59,40,.42);background:#e8dfc7}
+.ludo-track{background:#efe8d4}
+.ludo-safe{background:#f7f1df}
+.ludo-star{color:#9a824f;font-size:clamp(8px,1.6vw,18px);line-height:1}
+.ludo-home{position:relative;border:2px solid rgba(0,0,0,.18)}
+.ludo-home::after{content:"";position:absolute;inset:18%;border:3px solid rgba(255,255,255,.42);border-radius:50%;background:rgba(255,255,255,.2)}
+.ludo-home-red{background:#b93438}
+.ludo-home-green{background:#388f55}
+.ludo-home-yellow{background:#d6ad42}
+.ludo-home-blue{background:#3e78a8}
+.ludo-lane-red{background:#ca5c5f}
+.ludo-lane-green{background:#64b278}
+.ludo-lane-yellow{background:#dfbd62}
+.ludo-lane-blue{background:#6594b8}
+.ludo-center{background:conic-gradient(from 45deg,#d6ad42 0 25%,#388f55 25% 50%,#b93438 50% 75%,#3e78a8 75%);border:1px solid #d4c69c}
+.ludo-token-stack{position:absolute;z-index:3;inset:4%;display:flex;align-items:center;justify-content:center;flex-wrap:wrap}
+.ludo-token{position:relative;width:70%;min-width:18px;aspect-ratio:1;border:2px solid rgba(255,255,255,.72);border-radius:50%;color:#fff;font-size:clamp(6px,1.1vw,11px);font-weight:900;line-height:1;text-shadow:0 1px 2px #000;box-shadow:0 3px 5px rgba(0,0,0,.45),inset 0 -4px 7px rgba(0,0,0,.24);cursor:pointer}
+.ludo-token-active{box-shadow:0 0 0 2px #fff,0 0 12px 3px rgba(255,225,129,.9),inset 0 -4px 7px rgba(0,0,0,.24)}
+.ludo-token-red{background:#be3035}
+.ludo-token-green{background:#398d55}
+.ludo-token-yellow{background:#caa43f;color:#221b10}
+.ludo-token-blue{background:#3e78a8}
+.ludo-sidebar{display:flex;flex-direction:column;gap:10px}
+.ludo-turn-card,.ludo-dice-area,.ludo-scoreboard{border:1px solid var(--line);border-radius:4px;background:linear-gradient(145deg,rgba(255,255,255,.025),transparent),#111}
+.ludo-turn-card{padding:13px}
+.ludo-label{display:block;margin-bottom:7px;color:var(--ash);font-size:8px;text-transform:uppercase;letter-spacing:1.2px}
+.ludo-turn-name{display:flex;align-items:center;gap:8px;color:var(--bone);font:15px Cinzel,Georgia,serif}
+.ludo-color-dot{display:inline-block;width:11px;height:11px;flex:none;border:1px solid rgba(255,255,255,.5);border-radius:50%;box-shadow:0 0 7px currentColor}
+.ludo-dot-red{background:#be3035;color:#be3035}
+.ludo-dot-green{background:#398d55;color:#398d55}
+.ludo-dot-yellow{background:#caa43f;color:#caa43f}
+.ludo-dot-blue{background:#3e78a8;color:#3e78a8}
+.ludo-dice-area{display:grid;justify-items:center;gap:10px;padding:16px}
+.ludo-die{display:grid;width:82px;height:82px;place-items:center;border:2px solid #d7cda9;border-radius:14px;background:linear-gradient(145deg,#fffdf4,#cfc49f);color:#17130d;font:38px Georgia,serif;box-shadow:0 8px 18px rgba(0,0,0,.38),inset 0 -7px 12px rgba(92,72,36,.15)}
+.ludo-die.rolling{animation:ludo-dice-roll .12s linear infinite}
+.ludo-roll{width:100%}
+.ludo-message{min-height:58px;margin:0;padding:12px;border:1px solid #493d2b;border-radius:4px;background:#100f0d;color:#d7ccb5;font-size:10px;line-height:1.6;text-align:center}
+.ludo-scoreboard{overflow:hidden}
+.ludo-scoreboard>div{display:grid;grid-template-columns:12px 1fr auto;align-items:center;gap:8px;padding:9px 10px;border-bottom:1px solid #29231e;color:var(--ash);font-size:9px}
+.ludo-scoreboard>div:last-child{border-bottom:0}
+.ludo-scoreboard>div.active{background:rgba(185,163,106,.08);color:var(--bone)}
+.ludo-scoreboard strong{font-size:10px}
+@keyframes ludo-dice-roll{50%{transform:rotate(12deg) scale(.94)}}
+@media(max-width:900px){.ludo-layout{grid-template-columns:1fr}.ludo-sidebar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:start}.ludo-message{grid-column:1/-1;min-height:42px}.ludo-scoreboard{grid-column:1/-1}}
+@media(max-width:620px){.ludo-panel{padding:8px}.ludo-toolbar{align-items:stretch}.ludo-player-count{flex:1}.ludo-player-count button{flex:1;padding:7px 5px}.ludo-board{border-width:3px}.ludo-sidebar{grid-template-columns:1fr 1fr}.ludo-die{width:64px;height:64px;font-size:30px}.ludo-turn-card{padding:10px}.ludo-dice-area{padding:10px}.ludo-token{min-width:12px;border-width:1px}.ludo-scoreboard{grid-column:1/-1}.ludo-message{grid-column:1/-1}}
+@media(prefers-reduced-motion:reduce){.ludo-die.rolling{animation:none}}
 @media(max-width:480px) and (max-height:700px){
   .lounge-page-active .smash-lounge-live-layout{grid-template-rows:auto auto minmax(100px,1fr)}
   .lounge-page-active .smash-lounge-stage{gap:3px;padding:7px}
