@@ -104,11 +104,6 @@ export function MemberHeader({
         </div>
         {active === "home" && (
           <div aria-hidden="true" className="home-hero-art">
-            <div className="home-audio-orb">
-              <svg viewBox="0 0 32 32">
-                <path d="M16 5v22M9 10v12m14-12v12M4 13v6m24-6v6" />
-              </svg>
-            </div>
             <Image
               alt=""
               aria-hidden="true"
