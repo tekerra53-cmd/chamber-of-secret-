@@ -27,9 +27,9 @@ export default async function ProfilePage({
       <MemberHeader
         active="profile"
         avatarId={profile.avatar_id}
-        eyebrow="The Chamber · Your account"
+        eyebrow="OmoPlay · Your account"
         isAdmin={isAdmin}
-        subtitle="Manage your public identity and choose an avatar for your place in the Chamber."
+        subtitle="Manage your public identity and choose an avatar for OmoPlay."
         title="Your profile"
         username={profile.username}
       />
@@ -45,7 +45,7 @@ export default async function ProfilePage({
           <h2 id="profile-details-title">{profile.username}</h2>
           <dl className="profile-details">
             <div><dt>Email</dt><dd>{user.email ?? "Not available"}</dd></div>
-            <div><dt>Account type</dt><dd>{isAdmin ? "Main administrator" : "Chamber member"}</dd></div>
+            <div><dt>Account type</dt><dd>{isAdmin ? "Main administrator" : "OmoPlay member"}</dd></div>
             <div><dt>Member since</dt><dd>{new Date(user.created_at).toLocaleDateString()}</dd></div>
           </dl>
         </div>
@@ -55,7 +55,7 @@ export default async function ProfilePage({
         <div className="admin-section-heading">
           <div>
             <h2 id="avatar-picker-title">Choose your avatar</h2>
-            <p className="muted">Pick one of the Chamber’s ten original portraits for your profile.</p>
+            <p className="muted">Pick one of OmoPlay’s ten original portraits for your profile.</p>
           </div>
           <span className="admin-count">10 portraits</span>
         </div>

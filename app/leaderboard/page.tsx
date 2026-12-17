@@ -103,7 +103,7 @@ export default async function LeaderboardPage({
                     ? champions.length === 1 ? "Winner" : "Joint winner"
                     : "Current leader"}
                 </div>
-                <h2 className="champion-title">{champion.caption || "The Chamber’s choice"}</h2>
+                <h2 className="champion-title">{champion.caption || "OmoPlay’s choice"}</h2>
                 <p className="muted">
                   {champion.smashPercent}% smash · {champion.smashCount} smash ·{" "}
                   {champion.passCount} pass · {champion.totalVotes} verdicts
@@ -138,7 +138,7 @@ export default async function LeaderboardPage({
                     />
                   )}
                   <div>
-                    <h3 className="leader-name">{entry.caption || `Chamber pick ${index + 1}`}</h3>
+                    <h3 className="leader-name">{entry.caption || `OmoPlay pick ${index + 1}`}</h3>
                     <div className="leader-sub">
                       {entry.totalVotes
                         ? `${entry.smashCount} smash · ${entry.passCount} pass`

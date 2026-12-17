@@ -29,7 +29,7 @@ function Media({ entry }: { entry: SmashEntry }) {
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img
-      alt="Photo selected by the Chamber"
+      alt="Photo selected by OmoPlay"
       className="smash-vote-media"
       src={entry.media_url}
     />
@@ -150,7 +150,7 @@ export default async function SmashOrPassPage() {
         <section className="smash-voting-section">
           <div className="smash-voting-heading">
             <div>
-              <div className="eyebrow">The Chamber’s gallery</div>
+              <div className="eyebrow">OmoPlay gallery</div>
               <h2>
                 {round.pollStatus === "closed"
                   ? "Final results"
@@ -181,7 +181,7 @@ export default async function SmashOrPassPage() {
                   >
                     <div className="smash-vote-image">
                       <Media entry={entry} />
-                      <span className="smash-vote-index">CHAMBER PICK {index + 1}</span>
+                      <span className="smash-vote-index">OMOPLAY PICK {index + 1}</span>
                       {isChampion && (
                         <span className="smash-chip chip-champion">
                           ♛ {round.pollStatus === "closed" ? "Winner" : "Leading"}
@@ -192,7 +192,7 @@ export default async function SmashOrPassPage() {
                       {entry.caption ? (
                         <p className="smash-caption">{entry.caption}</p>
                       ) : (
-                        <h3 className="smash-vote-title">The Chamber’s choice</h3>
+                        <h3 className="smash-vote-title">OmoPlay’s choice</h3>
                       )}
                       <Stats entry={entry} isChampion={isChampion} />
                       {round.pollStatus === "open" && (

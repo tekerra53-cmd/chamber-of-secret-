@@ -552,7 +552,7 @@ export default async function AdminPage({
                       <tr key={comment.id}>
                         <td>{new Date(comment.created_at).toLocaleString()}</td>
                         <td>{embeddedUsername(comment.profiles) !== "Member" ? embeddedUsername(comment.profiles) : membersById.get(comment.author_id)?.username ?? "Member"}</td>
-                        <td>{smashEntryById.has(comment.entry_id) ? "Chamber gallery" : "Archived entry"}</td>
+                        <td>{smashEntryById.has(comment.entry_id) ? "OmoPlay gallery" : "Archived entry"}</td>
                         <td>{comment.body}</td>
                         <td>
                           <form action={deleteSmashComment}>
@@ -612,7 +612,7 @@ export default async function AdminPage({
         </section>
       )}
 
-      <footer className="admin-footer"><Link href="/dashboard">Return to The Chamber</Link><span>·</span><Link href="/profile">Your profile</Link><span>·</span><span>{profileById.get(user.id)?.username ?? user.email}</span></footer>
+      <footer className="admin-footer"><Link href="/dashboard">Return to OmoPlay</Link><span>·</span><Link href="/profile">Your profile</Link><span>·</span><span>{profileById.get(user.id)?.username ?? user.email}</span></footer>
       <MemberBottomNav />
     </main>
   );

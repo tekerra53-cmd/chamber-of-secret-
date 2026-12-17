@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { signOut } from "@/app/actions";
-import { ChamberBrand } from "@/components/chamber-brand";
+import { OmoPlayBrand } from "@/components/omoplay-brand";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { claimUsername } from "./actions";
 
@@ -36,7 +36,7 @@ export default async function ChooseUsernamePage({
   return (
     <main className="auth-wrap">
       <section className="auth-card">
-        <ChamberBrand className="auth-brand" />
+        <OmoPlayBrand className="auth-brand" />
         <div className="eyebrow account-status-label">Profile setup</div>
         <h1>Set your public name</h1>
         <p className="muted centered">
@@ -57,7 +57,7 @@ export default async function ChooseUsernamePage({
             <small className="muted">Use 3–24 letters, numbers, underscores, or hyphens.</small>
           </div>
           {errorMessage && <div className="form-error" role="alert">{errorMessage}</div>}
-          <button className="button">Enter the Chamber</button>
+          <button className="button">Enter OmoPlay</button>
         </form>
         <form action={signOut} className="auth-bottom">
           <button className="text-button">Sign out</button>

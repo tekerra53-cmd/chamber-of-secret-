@@ -25,7 +25,7 @@ export function InstallAppButton() {
     const handleInstalled = () => {
       setInstalled(true);
       setInstallPrompt(null);
-      setMessage("Chamber is installed on this device.");
+      setMessage("OmoPlay is installed on this device.");
     };
 
     window.addEventListener("beforeinstallprompt", handleInstallPrompt);
@@ -47,7 +47,7 @@ export function InstallAppButton() {
         await installPrompt.prompt();
         const choice = await installPrompt.userChoice;
         if (choice.outcome === "accepted") {
-          setMessage("Chamber is being installed.");
+          setMessage("OmoPlay is being installed.");
         }
         setInstallPrompt(null);
       } catch (error) {

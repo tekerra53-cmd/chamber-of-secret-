@@ -1,11 +1,11 @@
 import Link from "next/link";
-import { ChamberBrand } from "@/components/chamber-brand";
+import { OmoPlayBrand } from "@/components/omoplay-brand";
 
 export default function SetupPage() {
   return (
     <main className="auth-wrap">
       <section className="auth-card">
-        <ChamberBrand className="auth-brand" />
+        <OmoPlayBrand className="auth-brand" />
         <h1>Backend setup required</h1>
         <p className="muted centered">
           Authentication is disabled until this app is connected to its Supabase
@@ -23,7 +23,7 @@ export default function SetupPage() {
           paste them into browser code or commit them.
         </div>
         <p className="muted auth-bottom">
-          <Link href="/">Return to the Chamber</Link>
+          <Link href="/">Return to OmoPlay</Link>
         </p>
       </section>
     </main>

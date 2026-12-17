@@ -415,7 +415,7 @@ export function RunnerGame({
       <div className="runner-heading">
         <div>
           <span className="eyebrow">{seasonName}</span>
-          <h2>Chamber Rush</h2>
+          <h2>OmoPlay Rush</h2>
         </div>
         <div className="runner-hud" aria-live="polite">
           <span>Score <strong>{finalScore ?? hud.score}</strong></span>

@@ -31,16 +31,15 @@ export default async function DashboardPage() {
       avatarId={profile.avatar_id}
       eyebrow="A private gaming community"
       isAdmin={isAdmin}
-      subtitle="Play. Connect. Compete. Choose a game to start, or catch up on the latest Chamber updates."
+      subtitle="Play. Connect. Compete."
       title={`Welcome back, ${profile.username}`}
       username={profile.username}
     />
-    <GameLibrary
-      seasonActive={seasonResult.data !== null}
-      smashStatus={smashRound.pollStatus}
-    />
-    <section className="panel dashboard-updates" aria-labelledby="dashboard-updates-title">
-      <h2 id="dashboard-updates-title">Chamber feed</h2>
+    <section className="panel dashboard-updates" id="omoplay-feed" aria-labelledby="dashboard-updates-title">
+      <div className="dashboard-feed-heading">
+        <h2 id="dashboard-updates-title">OmoPlay Feed</h2>
+        <span className="dashboard-feed-label">Community updates</span>
+      </div>
       {announcementsResult.data?.length ? (
         <div className="dashboard-announcements">
           {announcementsResult.data.map((announcement) => (
@@ -59,5 +58,9 @@ export default async function DashboardPage() {
         <div className="empty">No updates right now. Check back later.</div>
       )}
     </section>
+    <GameLibrary
+      seasonActive={seasonResult.data !== null}
+      smashStatus={smashRound.pollStatus}
+    />
   </main>;
 }

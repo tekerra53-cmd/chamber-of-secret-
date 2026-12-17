@@ -5,13 +5,13 @@ import "./styles.css";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Chamber of Secrets",
-  description: "Every soul has a secret. Every secret has a price.",
-  applicationName: "Chamber of Secrets",
+  title: "OmoPlay",
+  description: "Play. Connect. Compete together.",
+  applicationName: "OmoPlay",
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",
-    title: "Chamber",
+    title: "OmoPlay",
   },
   icons: {
     icon: [
@@ -24,7 +24,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#FFF9EF",
+  themeColor: "#050505",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

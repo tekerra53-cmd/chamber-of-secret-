@@ -87,7 +87,7 @@ export default async function DeathBySpeedLeaderboardPage({
                   <div className="leader-rank">{index + 1}</div>
                   <div className="runner-rank-icon" aria-hidden="true">♟</div>
                   <div>
-                    <h2 className="leader-name">{linkedProfile?.username ?? "Chamber member"}</h2>
+                    <h2 className="leader-name">{linkedProfile?.username ?? "OmoPlay member"}</h2>
                     <div className="leader-sub">
                       {entry.best_seals} seals · {entry.best_dodges} clean dodges
                     </div>

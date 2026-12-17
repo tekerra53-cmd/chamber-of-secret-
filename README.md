@@ -1,4 +1,4 @@
-# Chamber of Secrets
+# OmoPlay
 
 Next.js + Supabase foundation for the private gaming community. The application intentionally has no browser-local account system or simulated Council tools.
 

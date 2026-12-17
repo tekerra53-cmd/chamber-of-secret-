@@ -88,7 +88,7 @@ function clearSavedMicrophoneState(key: string) {
 function remoteParticipant(participant: Participant): LoungeParticipant {
   return {
     id: participant.identity,
-    name: participant.name || "Chamber member",
+    name: participant.name || "OmoPlay member",
   };
 }
 
@@ -324,7 +324,7 @@ export function SmashLounge({
                 body: row.body,
                 created_at: row.created_at,
                 reply_to_message_id: row.reply_to_message_id,
-                username: profile?.username ?? "Chamber member",
+                username: profile?.username ?? "OmoPlay member",
                 moderated: Boolean(row.moderated_at),
               };
             });

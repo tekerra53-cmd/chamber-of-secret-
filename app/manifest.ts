@@ -2,14 +2,14 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Chamber of Secrets",
-    short_name: "The Chamber",
-    description: "Games, secrets, and trials await inside the Chamber.",
+    name: "OmoPlay",
+    short_name: "OmoPlay",
+    description: "Play. Connect. Compete together.",
     start_url: "/",
     scope: "/",
     display: "standalone",
-    background_color: "#080808",
-    theme_color: "#080808",
+    background_color: "#050505",
+    theme_color: "#050505",
     icons: [
       {
         src: "/icons/app-192.png",

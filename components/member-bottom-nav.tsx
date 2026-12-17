@@ -50,7 +50,7 @@ export function MemberBottomNav({ active }: { active?: BottomNavItem }) {
       ))}
       <Link
         aria-current={active === "live" ? "page" : undefined}
-        aria-label="Join the live audio space"
+        aria-label="Open the OmoPlay live lounge"
         className={`member-bottom-nav-live${active === "live" ? " active" : ""}`}
         href="/games/smash-or-pass/lounge"
       >
@@ -59,7 +59,7 @@ export function MemberBottomNav({ active }: { active?: BottomNavItem }) {
             <path d="M12 3v18M7 7v10m10-10v10M3 10v4m18-4v4" />
           </svg>
         </span>
-        <span>Live</span>
+        <span>Play</span>
       </Link>
       {items.slice(2).map((item) => (
         <Link

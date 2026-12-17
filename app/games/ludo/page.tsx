@@ -12,7 +12,7 @@ export default async function LudoPage() {
       <MemberHeader
         active="games"
         avatarId={profile.avatar_id}
-        eyebrow="The Chamber · Royal board"
+        eyebrow="OmoPlay · Royal board"
         isAdmin={isAdmin}
         subtitle="Pass the die around the table. Lead all four tokens home to win."
         title="Ludo Royale"
