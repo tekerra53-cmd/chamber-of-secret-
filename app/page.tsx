@@ -11,7 +11,6 @@ export default function Home() {
         </Link>
         <ResponsiveNav className="landing-nav" id="landing-navigation" label="Main navigation">
           <Link href="/login">Sign in</Link>
-          <Link className="button button-outline" href="/register">Join OmoPlay</Link>
         </ResponsiveNav>
       </header>
       <section className="landing-hero">
