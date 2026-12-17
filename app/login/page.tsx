@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ChamberBrand } from "@/components/chamber-brand";
 import { GoogleSignInButton } from "@/components/google-sign-in-button";
 
 export default async function LoginPage({
@@ -9,7 +10,7 @@ export default async function LoginPage({
   const params = await searchParams;
   return (
     <main className="auth-wrap"><section className="auth-card">
-      <div className="auth-brand">♛ CHAMBER OF SECRETS</div>
+      <ChamberBrand className="auth-brand" />
       <h1>Enter the Chamber</h1>
       <p className="muted centered">Use the Google account linked to your Chamber membership.</p>
       {params.error === "google" && <div className="form-error" role="alert">Google sign-in could not be completed. Check that Google is enabled in Supabase, then try again.</div>}

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { signOut } from "@/app/actions";
+import { MemberBottomNav } from "@/components/member-bottom-nav";
 import { SmashAdminUploadForm } from "@/components/smash/admin-upload-form";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
@@ -612,6 +613,7 @@ export default async function AdminPage({
       )}
 
       <footer className="admin-footer"><Link href="/dashboard">Return to The Chamber</Link><span>·</span><Link href="/profile">Your profile</Link><span>·</span><span>{profileById.get(user.id)?.username ?? user.email}</span></footer>
+      <MemberBottomNav />
     </main>
   );
 }

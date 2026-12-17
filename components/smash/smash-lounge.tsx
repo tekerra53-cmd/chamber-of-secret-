@@ -842,7 +842,7 @@ export function SmashLounge({
           )}
         </section>
 
-        <section className="panel smash-lounge-chat">
+        <section className="panel smash-lounge-chat" id="live-chat">
           <div className="admin-section-heading">
             <div><h2>Live chat</h2></div>
             <div className="smash-lounge-chat-status">

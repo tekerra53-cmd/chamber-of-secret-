@@ -1,10 +1,11 @@
 import Link from "next/link";
+import { ChamberBrand } from "@/components/chamber-brand";
 
 export default function SetupPage() {
   return (
     <main className="auth-wrap">
       <section className="auth-card">
-        <div className="auth-brand">♛ CHAMBER OF SECRETS</div>
+        <ChamberBrand className="auth-brand" />
         <h1>Backend setup required</h1>
         <p className="muted centered">
           Authentication is disabled until this app is connected to its Supabase

@@ -29,9 +29,9 @@ export default async function DashboardPage() {
     <MemberHeader
       active="home"
       avatarId={profile.avatar_id}
-      eyebrow="Your home"
+      eyebrow="A private gaming community"
       isAdmin={isAdmin}
-      subtitle="Choose a game to start, or catch up on the latest Chamber updates."
+      subtitle="Play. Connect. Compete. Choose a game to start, or catch up on the latest Chamber updates."
       title={`Welcome back, ${profile.username}`}
       username={profile.username}
     />
@@ -40,7 +40,7 @@ export default async function DashboardPage() {
       smashStatus={smashRound.pollStatus}
     />
     <section className="panel dashboard-updates" aria-labelledby="dashboard-updates-title">
-      <h2 id="dashboard-updates-title">Latest updates</h2>
+      <h2 id="dashboard-updates-title">Chamber feed</h2>
       {announcementsResult.data?.length ? (
         <div className="dashboard-announcements">
           {announcementsResult.data.map((announcement) => (

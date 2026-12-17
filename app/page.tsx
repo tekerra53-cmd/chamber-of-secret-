@@ -5,7 +5,10 @@ export default function Home() {
   return (
     <main className="landing">
       <header className="landing-header">
-        <Link className="brand" href="/">♛ <span>CHAMBER<br />OF SECRETS</span></Link>
+        <Link className="brand" href="/">
+          <img src="/logo.png" alt="" width="32" height="32" />
+          <span>CHAMBER<br />OF SECRETS</span>
+        </Link>
         <ResponsiveNav className="landing-nav" id="landing-navigation" label="Main navigation">
           <Link href="/login">Sign in</Link>
           <Link className="button button-outline" href="/register">Join the Chamber</Link>
@@ -13,7 +16,7 @@ export default function Home() {
       </header>
       <section className="landing-hero">
         <div className="eyebrow">A private gaming community</div>
-        <h1>Play games.<br /><span>Compete together.</span></h1>
+        <h1>Play. Connect.<br /><span>Compete together.</span></h1>
         <p>
           Play Ludo with friends, vote in Smash or Pass, and race for the Death by Speed
           leaderboard.

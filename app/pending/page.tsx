@@ -1,6 +1,7 @@
 import { createServerSupabase } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import { signOut } from "@/app/actions";
+import { ChamberBrand } from "@/components/chamber-brand";
 
 export default async function PendingPage() {
   const supabase = await createServerSupabase();
@@ -36,7 +37,7 @@ export default async function PendingPage() {
   return (
     <main className="auth-wrap">
       <section className="auth-card">
-        <div className="auth-brand">♛ CHAMBER OF SECRETS</div>
+        <ChamberBrand className="auth-brand" />
         <div className="eyebrow account-status-label">{profile.status} account</div>
         <h1>{statusContent.title}</h1>
         <p className="muted centered">{statusContent.message}</p>

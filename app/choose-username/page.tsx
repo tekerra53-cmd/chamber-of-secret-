@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { signOut } from "@/app/actions";
+import { ChamberBrand } from "@/components/chamber-brand";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { claimUsername } from "./actions";
 
@@ -35,7 +36,7 @@ export default async function ChooseUsernamePage({
   return (
     <main className="auth-wrap">
       <section className="auth-card">
-        <div className="auth-brand">♛ CHAMBER OF SECRETS</div>
+        <ChamberBrand className="auth-brand" />
         <div className="eyebrow account-status-label">Profile setup</div>
         <h1>Set your public name</h1>
         <p className="muted centered">

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { signOut } from "@/app/actions";
+import { MemberBottomNav } from "@/components/member-bottom-nav";
 import { ProfileAvatar } from "@/components/profile-avatar";
 import { ResponsiveNav } from "@/components/responsive-nav";
 
@@ -26,7 +27,11 @@ export function MemberHeader({
     <>
       <header className="chamber-header">
         <Link className="brand" href="/dashboard">
-          ♛ <span>CHAMBER<br />OF SECRETS</span>
+          <img src="/logo.png" alt="" width="48" height="48" />
+          <span>CHAMBER<br />OF SECRETS</span>
+        </Link>
+        <Link aria-label={`Open ${username}'s profile`} className="mobile-profile-link" href="/profile">
+          <ProfileAvatar avatarId={avatarId} className="mobile-profile-avatar" decorative />
         </Link>
         <ResponsiveNav className="member-nav" id="member-navigation" label="The Chamber">
           <div className="member-nav-links">
@@ -72,6 +77,9 @@ export function MemberHeader({
         <h1>{title}</h1>
         <p className="muted">{subtitle}</p>
       </div>
+      <MemberBottomNav
+        active={active === "leaderboard" ? "rankings" : active === "profile" ? undefined : active}
+      />
     </>
   );
 }
