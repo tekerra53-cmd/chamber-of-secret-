@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { OmoPlayBrand } from "@/components/omoplay-brand";
-import { ResponsiveNav } from "@/components/responsive-nav";
 
 export default function Home() {
   return (
@@ -9,9 +8,6 @@ export default function Home() {
         <Link aria-label="OmoPlay home" className="brand" href="/">
           <OmoPlayBrand />
         </Link>
-        <ResponsiveNav className="landing-nav" id="landing-navigation" label="Main navigation">
-          <Link href="/login">Sign in</Link>
-        </ResponsiveNav>
       </header>
       <section className="landing-hero">
         <div className="eyebrow">A private gaming community</div>
