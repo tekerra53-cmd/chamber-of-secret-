@@ -27,7 +27,8 @@ export function GameLibrary({
       </div>
 
       <div className="game-option-grid">
-        <Link className="game-option-card game-option-ready" href="/games/ludo">
+        <Link className="game-option-card game-option-ready game-card-ludo" href="/games/ludo">
+          <span aria-hidden="true" className="game-option-mark">01</span>
           <span className="game-option-status game-option-status-ready">2–4 players · Same device</span>
           <h3>Ludo</h3>
           <p>Take turns rolling the die and race your tokens home together.</p>
@@ -35,9 +36,10 @@ export function GameLibrary({
         </Link>
 
         <Link
-          className={`game-option-card${smashStatus === "open" ? " game-option-ready" : ""}`}
+          className={`game-option-card game-card-smash${smashStatus === "open" ? " game-option-ready" : ""}`}
           href="/games/smash-or-pass"
         >
+          <span aria-hidden="true" className="game-option-mark">02</span>
           <span className={`game-option-status${smashStatus === "open" ? " game-option-status-ready" : ""}`}>
             {smashStatusLabel}
           </span>
@@ -48,7 +50,8 @@ export function GameLibrary({
           </span>
         </Link>
 
-        <Link className="game-option-card game-option-ready" href="/games/death-by-speed">
+        <Link className="game-option-card game-option-ready game-card-speed" href="/games/death-by-speed">
+          <span aria-hidden="true" className="game-option-mark">03</span>
           <span className="game-option-status game-option-status-ready">
             {seasonActive ? "Ranked season open" : "Practice available"}
           </span>
