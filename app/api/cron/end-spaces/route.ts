@@ -17,7 +17,7 @@ export async function GET(request: Request) {
       .eq("id", room.id).is("ended_at", null).select("id").maybeSingle();
     if (!ended) continue;
     const rooms = await liveKit?.listRooms([`omoplay-space-${room.id}`]);
-    if (rooms?.length) await liveKit.deleteRoom(`omoplay-space-${room.id}`);
+    if (rooms?.length && liveKit) await liveKit.deleteRoom(`omoplay-space-${room.id}`);
   }
   return NextResponse.json({ ended: expired?.length ?? 0 });
 }

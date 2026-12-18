@@ -402,6 +402,7 @@ export function SmashLounge({
   }
 
   async function joinVoice(enableMicrophone = true) {
+    if (!room) return;
     setBusy(true);
     setError("");
     setNotice("");
