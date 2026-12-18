@@ -5,12 +5,12 @@ export function OmoPlayBrand({ className = "" }: { className?: string }) {
     <div className={`brand-lockup${className ? ` ${className}` : ""}`}>
       <Image
         alt="OmoPlay"
-        className="omoplay-logo"
-        height={1024}
+        className="omoplay-wordmark"
+        height={726}
         priority
-        sizes="(max-width: 620px) 96px, 118px"
-        src="/logo.png"
-        width={1536}
+        sizes="(max-width: 620px) 42vw, 190px"
+        src="/omoplay-wordmark.png"
+        width={2167}
       />
     </div>
   );
