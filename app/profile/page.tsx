@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { MemberHeader } from "@/components/member-header";
 import { ProfileAvatar } from "@/components/profile-avatar";
 import { saveProfileAvatar } from "@/app/profile/actions";
@@ -16,11 +17,18 @@ export default async function ProfilePage({
 }: {
   searchParams: Promise<{ saved?: string; error?: string }>;
 }) {
-  const [{ user, profile, isAdmin }, params] = await Promise.all([
+  const [{ user, profile, isAdmin, supabase }, params] = await Promise.all([
     loadMemberPage(),
     searchParams,
   ]);
   const errorMessage = params.error ? errorMessages[params.error] : undefined;
+  const [friendCountResult, requestCountResult] = await Promise.all([
+    supabase.from("friendships").select("friend_id", { count: "exact", head: true }).eq("user_id", user.id),
+    supabase.from("friend_requests").select("id", { count: "exact", head: true }).eq("recipient_id", user.id).eq("status", "pending"),
+  ]);
+  if (friendCountResult.error || requestCountResult.error) {
+    throw new Error("Could not load your social profile");
+  }
 
   return (
     <main className="dashboard game-texture">
@@ -47,6 +55,8 @@ export default async function ProfilePage({
             <div><dt>Email</dt><dd>{user.email ?? "Not available"}</dd></div>
             <div><dt>Account type</dt><dd>{isAdmin ? "Main administrator" : "OmoPlay member"}</dd></div>
             <div><dt>Member since</dt><dd>{new Date(user.created_at).toLocaleDateString()}</dd></div>
+            <div><dt>Friends</dt><dd><Link href="/messages">{friendCountResult.count ?? 0}</Link></dd></div>
+            <div><dt>Friend requests</dt><dd><Link href="/messages">{requestCountResult.count ?? 0}</Link></dd></div>
           </dl>
         </div>
       </section>

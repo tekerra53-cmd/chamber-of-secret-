@@ -167,3 +167,15 @@ export async function finishDeathBySpeedRun(input: {
   revalidatePath("/games/death-by-speed/history");
   return { score: replay.score, bestScore, seals: replay.seals, dodges: replay.dodges };
 }
+
+export async function publishDeathBySpeedResult(seasonId: string) {
+  const parsedSeasonId = runIdSchema.safeParse(seasonId);
+  if (!parsedSeasonId.success) throw new Error("Invalid season");
+  const { supabase } = await requireApprovedMember("death-by-speed.share", 10);
+  const { error } = await supabase.rpc("publish_death_by_speed_result", {
+    p_season_id: parsedSeasonId.data,
+  });
+  if (error) throw new Error(error.message);
+  revalidatePath("/dashboard");
+  revalidatePath("/games/death-by-speed");
+}

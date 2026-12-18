@@ -186,7 +186,7 @@ export function LudoGame({ currentUserId, currentUsername }: { currentUserId: st
     if (!selectedMatch) return;
     setResultBusy(true); setResultStatus("");
     const { error } = await createClient().rpc("publish_ludo_result", { p_match_id: selectedMatch.id });
-    setResultStatus(error ? error.message : "Victory shared with OmoPlay.");
+    setResultStatus(error ? error.message : "Victory shared with your friends.");
     setResultBusy(false);
   }
 
@@ -490,8 +490,8 @@ export function LudoGame({ currentUserId, currentUsername }: { currentUserId: st
           {winner && selectedMatch.status === "finished" && mySeat === seatNames.find((player) => player.color === winner)?.seat && (
             <div className="ludo-result-share">
               <strong>Royal victory</strong>
-              <span>Share this result in the OmoPlay feed?</span>
-              <button className="button" disabled={resultBusy || resultStatus === "Victory shared with OmoPlay."} onClick={() => void publishResult()} type="button">{resultBusy ? "Sharing..." : resultStatus === "Victory shared with OmoPlay." ? "Shared" : "Post victory"}</button>
+              <span>Share this result in your friends' news feed?</span>
+              <button className="button" disabled={resultBusy || resultStatus === "Victory shared with your friends."} onClick={() => void publishResult()} type="button">{resultBusy ? "Sharing..." : resultStatus === "Victory shared with your friends." ? "Shared" : "Post victory"}</button>
               {resultStatus && <small>{resultStatus}</small>}
             </div>
           )}

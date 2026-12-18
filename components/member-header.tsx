@@ -6,7 +6,7 @@ import { MemberBottomNav } from "@/components/member-bottom-nav";
 import { ProfileAvatar } from "@/components/profile-avatar";
 import { ResponsiveNav } from "@/components/responsive-nav";
 
-type ActiveNav = "home" | "games" | "leaderboard" | "profile";
+type ActiveNav = "home" | "games" | "leaderboard" | "messages" | "profile";
 
 export function MemberHeader({
   username,
@@ -67,6 +67,13 @@ export function MemberHeader({
             >
               Leaderboard
             </Link>
+            <Link
+              aria-current={active === "messages" ? "page" : undefined}
+              className={active === "messages" ? "active" : ""}
+              href="/messages"
+            >
+              Messages
+            </Link>
           </div>
           <div className="member-nav-account">
             <Link
@@ -120,7 +127,7 @@ export function MemberHeader({
         )}
       </div>
       <MemberBottomNav
-        active={active === "leaderboard" ? "rankings" : active === "profile" ? undefined : active}
+        active={active === "leaderboard" ? "rankings" : active === "profile" ? undefined : active === "messages" ? "chat" : active}
       />
     </>
   );

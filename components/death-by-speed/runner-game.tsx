@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import {
   startDeathBySpeedRun,
   finishDeathBySpeedRun,
+  publishDeathBySpeedResult,
 } from "@/app/games/death-by-speed/actions";
 import {
   createDeathBySpeedState,
@@ -34,10 +35,12 @@ export function RunnerGame({
   seasonName,
   initialBest,
   rankedAvailable,
+  seasonId,
 }: {
   seasonName: string;
   initialBest: number;
   rankedAvailable: boolean;
+  seasonId: string | null;
 }) {
   const panelRef = useRef<HTMLElement>(null);
   const sceneRef = useRef<HTMLDivElement>(null);
@@ -65,6 +68,8 @@ export function RunnerGame({
   const [finalScore, setFinalScore] = useState<number | null>(null);
   const [personalBest, setPersonalBest] = useState(initialBest);
   const [saveMessage, setSaveMessage] = useState("");
+  const [shareMessage, setShareMessage] = useState("");
+  const [sharingResult, setSharingResult] = useState(false);
   const [rendererReady, setRendererReady] = useState(false);
   const [rendererError, setRendererError] = useState("");
   const [fullscreenSupported, setFullscreenSupported] = useState(false);
@@ -86,6 +91,20 @@ export function RunnerGame({
   function chooseBoard(board: RunnerBoardId) {
     appearanceRef.current.board = board;
     setSelectedBoard(board);
+  }
+
+  async function shareVerifiedResult() {
+    if (!seasonId || sharingResult) return;
+    setSharingResult(true);
+    setShareMessage("");
+    try {
+      await publishDeathBySpeedResult(seasonId);
+      setShareMessage("Verified score shared with your friends.");
+    } catch (error) {
+      setShareMessage(error instanceof Error ? error.message : "Could not share this score.");
+    } finally {
+      setSharingResult(false);
+    }
   }
 
   function recordInput(action: DeathBySpeedAction) {
@@ -139,6 +158,7 @@ export function RunnerGame({
     }
     changePhase("starting");
     setSaveMessage("");
+    setShareMessage("");
     setFinalScore(null);
     try {
       let seed: number;
@@ -518,6 +538,23 @@ export function RunnerGame({
                   {personalBest.toLocaleString()}
                 </p>
                 <p className="runner-save-message" role="status">{saveMessage}</p>
+                {rankedMode && seasonId && finalScore !== null && saveMessage === "Verified season best saved." && (
+                  <div className="runner-result-share">
+                    <button
+                      className="button-secondary"
+                      disabled={sharingResult || shareMessage === "Verified score shared with your friends."}
+                      onClick={() => void shareVerifiedResult()}
+                      type="button"
+                    >
+                      {sharingResult
+                        ? "Sharing..."
+                        : shareMessage === "Verified score shared with your friends."
+                          ? "Score shared"
+                          : "Share verified best"}
+                    </button>
+                    {shareMessage && <small role="status">{shareMessage}</small>}
+                  </div>
+                )}
                 <button
                   className="button"
                   disabled={saveMessage === "Verifying your run…" || !rendererReady}

@@ -45,6 +45,7 @@ export default async function DeathBySpeedPage() {
       <RunnerGame
         initialBest={0}
         rankedAvailable={season !== null}
+        seasonId={season?.id ?? null}
         seasonName={season?.name ?? "Unranked practice"}
       />
 
