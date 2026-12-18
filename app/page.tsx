@@ -12,7 +12,7 @@ export default function Home() {
     <main className="landing-redesign" aria-labelledby="landing-title">
       <header className="landing-header landing-real-nav">
         <Link aria-label="OmoPlay home" className="brand-lockup landing-brand" href="/">
-          <Image alt="OmoPlay" height={62} priority src="/omoplay-wordmark.png" width={190} />
+          <Image alt="OmoPlay" className="omoplay-wordmark" height={62} priority src="/omoplay-wordmark.png" width={190} />
         </Link>
         <nav aria-label="Primary navigation" className="landing-nav">
           <Link href="/games">Games</Link>
@@ -27,7 +27,7 @@ export default function Home() {
           <h1 id="landing-title">Play games.<br /><strong>Compete<br />together.</strong></h1>
           <p>Join OmoPlay — an exclusive gaming community where great minds play, compete and vibe.</p>
           <div className="landing-cta-row">
-            <Link className="landing-join-button" href="/register"><span>♛</span> Join the Chamber</Link>
+            <Link className="landing-join-button" href="/register"><span>♛</span> Join OmoPlay</Link>
             <span className="landing-cta-divider" />
             <Link className="landing-sign-in" href="/login">Already a member? <b>Sign in →</b></Link>
           </div>
