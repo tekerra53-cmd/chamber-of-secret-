@@ -9,6 +9,7 @@ import {
 import { useEffect, useRef, useState } from "react";
 import {
   createSmashLoungeRoom,
+  extendSmashLoungeRoom,
   endSmashLounge,
   moderateSmashLoungeParticipant,
   postSmashLoungeMessage,
@@ -27,6 +28,7 @@ type LoungeRoom = {
   host_id: string;
   hostName: string;
   created_at: string;
+  expires_at: string;
 };
 
 type LoungeMessage = {
@@ -148,6 +150,8 @@ export function SmashLounge({
   const [newRoomName, setNewRoomName] = useState("The Gist Room");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [showCreate, setShowCreate] = useState(false);
+  const [remainingMs, setRemainingMs] = useState(() => room ? Math.max(0, new Date(room.expires_at).getTime() - Date.now()) : 0);
   const attendeesById = new Map<
     string,
     LoungeParticipant & { isSelf: boolean; isInVoice: boolean }
@@ -176,6 +180,14 @@ export function SmashLounge({
   const visibleAttendees = attendees.filter((participant) =>
     participant.name.toLowerCase().includes(participantSearch.trim().toLowerCase()),
   );
+
+  useEffect(() => {
+    if (!room) return;
+    const update = () => setRemainingMs(Math.max(0, new Date(room.expires_at).getTime() - Date.now()));
+    update();
+    const timer = window.setInterval(update, 250);
+    return () => window.clearInterval(timer);
+  }, [room]);
 
   useEffect(() => {
     if (!room || isRemoved) return;
@@ -377,8 +389,8 @@ export function SmashLounge({
     setError("");
     setNotice("");
     try {
-      await createSmashLoungeRoom(newRoomName);
-      setNotice("The live lounge is open. Refresh the page to join it.");
+      const roomId = await createSmashLoungeRoom(newRoomName);
+      window.location.assign(`/lounge?space=${roomId}`);
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Could not start the lounge.");
     } finally {
@@ -392,7 +404,7 @@ export function SmashLounge({
     setNotice("");
     const nextRoom = new Room({ adaptiveStream: true, dynacast: true });
     try {
-      const response = await fetch("/api/smash-lounge/token", { method: "POST" });
+      const response = await fetch(`/api/smash-lounge/token?space=${room.id}`, { method: "POST" });
       const result: unknown = await response.json();
       if (!response.ok || !isRecord(result) || typeof result.url !== "string" || typeof result.token !== "string") {
         const detail = isRecord(result) && typeof result.error === "string"
@@ -625,18 +637,29 @@ export function SmashLounge({
     }
   }
 
+  async function continueRoom() {
+    if (!room) return;
+    setBusy(true); setError("");
+    try {
+      await extendSmashLoungeRoom(room.id);
+      window.location.reload();
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Could not continue this Space.");
+    } finally { setBusy(false); }
+  }
+
   if (!room) {
     return (
       <section className="panel smash-lounge-empty">
         <span className="eyebrow">No live room</span>
         <h2>Start a space for everyone to join</h2>
         <p className="muted">
-          Create the live lounge, then members can join the voice room and chat in real time.
+          Create a Space, then members can join the voice room and chat in real time.
           The person who opens it becomes the host.
         </p>
         <form className="smash-lounge-start" onSubmit={(event) => void startRoom(event)}>
           <label>
-            Lounge name
+            Space name
             <input
               maxLength={80}
               minLength={3}
@@ -646,7 +669,7 @@ export function SmashLounge({
             />
           </label>
           <button className="button" disabled={busy} type="submit">
-            {busy ? "Starting…" : "Start live lounge"}
+            {busy ? "Starting…" : "Start Space"}
           </button>
         </form>
         {notice && <p className="form-success" role="status">{notice}</p>}
@@ -693,12 +716,16 @@ export function SmashLounge({
             </button>
           )}
           {isHost && (
-            <button className="button-secondary" disabled={busy} onClick={() => void endRoom()} type="button">
-              End lounge
-            </button>
+            <>
+              {remainingMs > 0 && remainingMs <= 20_000 && <button className="button" disabled={busy} onClick={() => void continueRoom()} type="button">Continue 2 hours</button>}
+              <button className="button-secondary" disabled={busy} onClick={() => void endRoom()} type="button">End Space</button>
+            </>
           )}
+          <button className="button-secondary" disabled={busy} onClick={() => setShowCreate((value) => !value)} type="button">New Space</button>
         </div>
       </header>
+
+      {showCreate && <form className="smash-lounge-start" onSubmit={(event) => void startRoom(event)}><label>Space name<input maxLength={80} minLength={3} onChange={(event) => setNewRoomName(event.currentTarget.value)} required value={newRoomName} /></label><button className="button" disabled={busy} type="submit">Start Space</button></form>}
 
       {notice && <p className="form-success" role="status">{notice}</p>}
       {error && <p className="smash-error" role="alert">{error}</p>}

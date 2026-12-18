@@ -12,51 +12,52 @@ const messageSchema = z.string().trim().min(1).max(500);
 const reactionEmojiSchema = z.enum(["❤️", "😂", "🔥", "👏", "😮", "🥰"]);
 
 function liveKitRoomName(roomId: string) {
-  return `smash-lounge-${roomId}`;
+  return `omoplay-space-${roomId}`;
 }
 
 async function requireRoomHost(roomId: string, userId: string) {
   const admin = createAdminSupabase();
   const { data: room, error } = await admin
     .from("smash_lounge_rooms")
-    .select("id,name,host_id")
+    .select("id,name,host_id,expires_at")
     .eq("id", roomId)
     .is("ended_at", null)
     .maybeSingle();
   if (error) throw new Error("Could not verify the active lounge");
-  if (!room) throw new Error("This lounge is no longer active");
+  if (!room || new Date(room.expires_at).getTime() <= Date.now()) throw new Error("This Space is no longer active");
   if (room.host_id !== userId) throw new Error("Only this lounge's host can do that");
   return { admin, room };
 }
 
 function refreshLounge() {
-  revalidatePath("/games/smash-or-pass/lounge");
-  revalidatePath("/games/smash-or-pass");
+  revalidatePath("/lounge");
 }
 
 export async function createSmashLoungeRoom(name: string) {
   const parsedName = roomNameSchema.safeParse(name);
   if (!parsedName.success) throw new Error("Enter a lounge name between 3 and 80 characters");
-  const { user, supabase } = await requireApprovedMember("smash-lounge.create", 5);
+  const { user } = await requireApprovedMember("space.create", 5);
   getLiveKitConfig();
-  const { data: existingRoom, error: existingRoomError } = await supabase
-    .from("smash_lounge_rooms")
-    .select("id")
-    .is("ended_at", null)
-    .maybeSingle();
-  if (existingRoomError) throw new Error("Could not check for an active lounge");
-  if (existingRoom) throw new Error("There is already a live lounge");
 
   const admin = createAdminSupabase();
   const { data: room, error } = await admin
     .from("smash_lounge_rooms")
-    .insert({ name: parsedName.data, host_id: user.id })
+    .insert({ name: parsedName.data, host_id: user.id, expires_at: new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString() })
     .select("id")
     .single();
   if (error || !room) {
     console.error("Could not start Smash lounge", error?.message);
     throw new Error("Could not start the live lounge");
   }
+  refreshLounge();
+  return room.id;
+}
+
+export async function extendSmashLoungeRoom(roomId: string) {
+  if (!uuid.safeParse(roomId).success) throw new Error("Invalid Space");
+  const { supabase } = await requireApprovedMember("space.extend", 5);
+  const { error } = await supabase.rpc("extend_smash_lounge_room", { p_room_id: roomId });
+  if (error) throw new Error(error.message);
   refreshLounge();
 }
 
@@ -77,12 +78,12 @@ export async function postSmashLoungeMessage(
   const { user, profile, supabase } = await requireApprovedMember("smash-lounge.message", 60);
   const { data: room, error: roomError } = await supabase
     .from("smash_lounge_rooms")
-    .select("id")
+    .select("id,expires_at")
     .eq("id", parsedRoomId.data)
     .is("ended_at", null)
     .maybeSingle();
   if (roomError) throw new Error("Could not check whether the lounge is still open");
-  if (!room) throw new Error("This lounge has ended");
+  if (!room || new Date(room.expires_at).getTime() <= Date.now()) throw new Error("This Space has ended");
   const { data: control, error: controlError } = await createAdminSupabase()
     .from("smash_lounge_participant_controls")
     .select("removed_at")

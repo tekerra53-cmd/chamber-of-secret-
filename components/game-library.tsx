@@ -44,7 +44,7 @@ export function GameLibrary({
             {smashStatusLabel}
           </span>
           <h3>Smash or Pass</h3>
-          <p>Vote on featured entries during a round, then explore results and the live lounge.</p>
+          <p>Vote on featured entries during a round, then explore results and OmoPlay Space.</p>
           <span className="game-option-action">
             {smashStatus === "open" ? "Vote now →" : "Open game →"}
           </span>

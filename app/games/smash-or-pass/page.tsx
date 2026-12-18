@@ -117,7 +117,7 @@ export default async function SmashOrPassPage() {
           <div className="smash-round-actions">
             <Link className="button-secondary" href="/leaderboard">View leaderboard</Link>
             <Link className="button-secondary" href="/games/smash-or-pass/history">Hall of fame</Link>
-            <Link className="button-secondary" href="/games/smash-or-pass/lounge">Join the live lounge</Link>
+            <Link className="button-secondary" href="/lounge">Open Space</Link>
             {isAdmin && (
               <Link className="button-secondary" href="/admin?tab=smash">Manage featured media</Link>
             )}
@@ -140,7 +140,7 @@ export default async function SmashOrPassPage() {
             <Link className="button-secondary" href="/games/smash-or-pass/history">
               Smash or Pass hall of fame
             </Link>
-            <Link className="button" href="/games/smash-or-pass/lounge">Open the live lounge</Link>
+            <Link className="button" href="/lounge">Open Space</Link>
             {isAdmin && <Link className="button-secondary" href="/admin?tab=smash">Set up next round</Link>}
           </div>
         </section>

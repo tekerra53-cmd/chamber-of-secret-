@@ -3,17 +3,20 @@ import { NextResponse } from "next/server";
 import { requireApprovedMember } from "@/lib/require-member";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 
-export async function POST() {
+export async function POST(request: Request) {
   const { user, profile } = await requireApprovedMember("smash-lounge.join", 30);
   const admin = createAdminSupabase();
+  const roomId = new URL(request.url).searchParams.get("space");
+  if (!roomId) return NextResponse.json({ error: "Choose a Space first." }, { status: 400 });
   const { data: room, error: roomError } = await admin
     .from("smash_lounge_rooms")
-    .select("id")
+    .select("id,expires_at")
+    .eq("id", roomId)
     .is("ended_at", null)
     .maybeSingle();
   if (roomError) throw new Error("Could not load the active Smash lounge");
-  if (!room) {
-    return NextResponse.json({ error: "There is no live lounge right now." }, { status: 404 });
+  if (!room || new Date(room.expires_at).getTime() <= Date.now()) {
+    return NextResponse.json({ error: "This Space is no longer live." }, { status: 404 });
   }
 
   const { data: controls, error: controlsError } = await admin
@@ -47,7 +50,7 @@ export async function POST() {
   });
   token.addGrant({
     roomJoin: true,
-    room: `smash-lounge-${room.id}`,
+    room: `omoplay-space-${room.id}`,
     canPublish: !controls?.is_muted,
     canPublishData: false,
     canSubscribe: true,
