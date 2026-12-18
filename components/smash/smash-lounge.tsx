@@ -180,6 +180,9 @@ export function SmashLounge({
   const visibleAttendees = attendees.filter((participant) =>
     participant.name.toLowerCase().includes(participantSearch.trim().toLowerCase()),
   );
+  const remainingSeconds = Math.ceil(remainingMs / 1000);
+  const countdownLabel = `${String(Math.floor(remainingSeconds / 3600)).padStart(2, "0")}:${String(Math.floor((remainingSeconds % 3600) / 60)).padStart(2, "0")}:${String(remainingSeconds % 60).padStart(2, "0")}`;
+  const timeProgress = Math.min(100, Math.max(0, (remainingMs / (2 * 60 * 60 * 1000)) * 100));
 
   useEffect(() => {
     if (!room) return;
@@ -694,6 +697,10 @@ export function SmashLounge({
           <span className="eyebrow"><i className="smash-lounge-live-dot" /> LIVE LOUNGE</span>
           <h2>{room.name}</h2>
           <p className="muted">Hosted by {room.hostName} · {participants.length + (connected ? 1 : 0)} in voice</p>
+          <div className={`space-countdown${remainingMs <= 20_000 ? " is-ending" : ""}`} aria-label={`${countdownLabel} remaining in this Space`}>
+            <span>TIME LEFT</span><strong>{countdownLabel}</strong>
+            <div aria-hidden="true" className="space-countdown-track"><i style={{ width: `${timeProgress}%` }} /></div>
+          </div>
         </div>
         <div className="smash-lounge-voice-controls">
           {connected ? (
