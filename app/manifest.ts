@@ -12,20 +12,20 @@ export default function manifest(): MetadataRoute.Manifest {
     theme_color: "#050505",
     icons: [
       {
-        src: "/icons/app-192.png?v=2",
-        sizes: "192x192",
+        src: "/logo.png?v=4",
+        sizes: "any",
         type: "image/png",
         purpose: "any",
       },
       {
-        src: "/icons/app-512.png?v=2",
-        sizes: "512x512",
+        src: "/logo.png?v=4",
+        sizes: "any",
         type: "image/png",
         purpose: "any",
       },
       {
-        src: "/icons/app-512.png?v=2",
-        sizes: "512x512",
+        src: "/logo.png?v=4",
+        sizes: "any",
         type: "image/png",
         purpose: "maskable",
       },

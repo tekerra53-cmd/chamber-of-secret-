@@ -12,7 +12,7 @@ export default function Home() {
     <main className="landing-redesign" aria-labelledby="landing-title">
       <header className="landing-header landing-real-nav">
         <Link aria-label="OmoPlay home" className="brand-lockup landing-brand" href="/">
-          <Image alt="OmoPlay" className="omoplay-wordmark" height={62} priority src="/omoplay-wordmark.png" width={190} />
+          <Image alt="OmoPlay" className="omoplay-logo" height={1024} priority src="/logo.png" width={1536} />
         </Link>
         <nav aria-label="Primary navigation" className="landing-nav">
           <Link href="/games">Games</Link>
