@@ -5,7 +5,7 @@ import { loadMemberPage } from "@/lib/member";
 export const dynamic = "force-dynamic";
 
 export default async function LudoPage() {
-  const { profile, isAdmin } = await loadMemberPage();
+  const { profile, user, isAdmin } = await loadMemberPage();
 
   return (
     <main className="dashboard game-texture">
@@ -18,7 +18,7 @@ export default async function LudoPage() {
         title="Ludo Royale"
         username={profile.username}
       />
-      <LudoGame />
+      <LudoGame currentUserId={user.id} currentUsername={profile.username} />
     </main>
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { createClient } from "@/lib/supabase/client";
 
 type PlayerColor = "red" | "green" | "yellow" | "blue";
 
@@ -10,6 +11,9 @@ type Token = {
 };
 
 type Position = { row: number; col: number };
+type LudoMode = "solo" | "duo" | "squad";
+type LobbyPlayer = { user_id: string | null; username: string; seat: number; color: PlayerColor; player_type: "human" | "computer"; status: "invited" | "accepted" | "declined" };
+type LobbyMatch = { id: string; host_id: string; mode: LudoMode; player_count: number; status: "waiting" | "active" | "finished" | "cancelled"; ludo_match_players: LobbyPlayer[] };
 
 const PLAYERS: Array<{
   id: PlayerColor;
@@ -94,8 +98,14 @@ function getTokenPosition(playerIndex: number, token: Token): Position | null {
   return PLAYERS[playerIndex].lane[token.progress - 52];
 }
 
-export function LudoGame() {
+export function LudoGame({ currentUserId, currentUsername }: { currentUserId: string; currentUsername: string }) {
   const [playerCount, setPlayerCount] = useState(4);
+  const [matches, setMatches] = useState<LobbyMatch[]>([]);
+  const [selectedMatch, setSelectedMatch] = useState<LobbyMatch | null>(null);
+  const [mode, setMode] = useState<LudoMode>("solo");
+  const [inviteUsername, setInviteUsername] = useState("");
+  const [lobbyBusy, setLobbyBusy] = useState(false);
+  const [lobbyError, setLobbyError] = useState("");
   const [tokens, setTokens] = useState(makeTokens);
   const [turn, setTurn] = useState(0);
   const [dice, setDice] = useState<number | null>(null);
@@ -103,7 +113,62 @@ export function LudoGame() {
   const [message, setMessage] = useState("Red begins. Roll the die.");
   const [winner, setWinner] = useState<PlayerColor | null>(null);
 
+  const loadMatches = useCallback(async () => {
+    const supabase = createClient();
+    const { data, error } = await supabase
+      .from("ludo_matches")
+      .select("id,host_id,mode,player_count,status,ludo_match_players(user_id,username,seat,color,player_type,status)")
+      .in("status", ["waiting", "active"])
+      .order("created_at", { ascending: false });
+    if (!error) {
+      const next = (data ?? []) as LobbyMatch[];
+      setMatches(next);
+      setSelectedMatch((current) => current ? next.find((match) => match.id === current.id) ?? null : current);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadMatches();
+    const supabase = createClient();
+    const channel = supabase.channel("ludo-lobbies")
+      .on("postgres_changes", { event: "*", schema: "public", table: "ludo_matches" }, loadMatches)
+      .on("postgres_changes", { event: "*", schema: "public", table: "ludo_match_players" }, loadMatches)
+      .subscribe();
+    return () => { void supabase.removeChannel(channel); };
+  }, [loadMatches]);
+
+  useEffect(() => {
+    if (selectedMatch?.status === "active") reset(selectedMatch.player_count);
+  }, [selectedMatch?.id, selectedMatch?.status, selectedMatch?.player_count]);
+
+  async function createLobby() {
+    setLobbyBusy(true); setLobbyError("");
+    const { data, error } = await createClient().rpc("create_ludo_match", { p_mode: mode });
+    if (error) setLobbyError(error.message);
+    else { await loadMatches(); setSelectedMatch((await createClient().from("ludo_matches").select("id,host_id,mode,player_count,status,ludo_match_players(user_id,username,seat,color,player_type,status)").eq("id", data).single()).data as LobbyMatch); }
+    setLobbyBusy(false);
+  }
+
+  async function invitePlayer() {
+    if (!selectedMatch || !inviteUsername.trim()) return;
+    setLobbyBusy(true); setLobbyError("");
+    const { error } = await createClient().rpc("invite_ludo_player", { p_match_id: selectedMatch.id, p_username: inviteUsername.trim() });
+    if (error) setLobbyError(error.message); else { setInviteUsername(""); await loadMatches(); }
+    setLobbyBusy(false);
+  }
+
+  async function respond(matchId: string, accept: boolean) {
+    setLobbyBusy(true); setLobbyError("");
+    const { error } = await createClient().rpc("respond_ludo_invite", { p_match_id: matchId, p_accept: accept });
+    if (error) setLobbyError(error.message); else await loadMatches();
+    setLobbyBusy(false);
+  }
+
   const activePlayers = PLAYERS.slice(0, playerCount);
+  const seatNames = selectedMatch?.ludo_match_players ?? [];
+  const playerName = (player: (typeof PLAYERS)[number]) => seatNames.find((seat) => seat.color === player.id)?.username ?? player.name;
+  const mySeat = seatNames.find((seat) => seat.user_id === currentUserId)?.seat;
+  const canPlay = selectedMatch?.mode === "solo" || mySeat === turn;
 
   const boardCells = useMemo(() => {
     const cells = [];
@@ -175,7 +240,7 @@ export function LudoGame() {
   }
 
   function rollDice() {
-    if (rolling || winner || dice !== null) return;
+    if (rolling || winner || dice !== null || !canPlay) return;
     setRolling(true);
     let ticks = 0;
     const timer = window.setInterval(() => {
@@ -198,21 +263,21 @@ export function LudoGame() {
             setTurn((turn + 1) % activePlayers.length);
             setDice(null);
             const next = activePlayers[(turn + 1) % activePlayers.length];
-            setMessage(`${next.name} had no move. ${next.name}'s turn.`);
+            setMessage(`${playerName(next)} had no move. ${playerName(next)}'s turn.`);
           }, 700);
         } else if (movable.length === 1) {
           window.setTimeout(() => {
             moveToken(playerIndex, movable[0].id);
           }, 350);
         } else {
-          setMessage(`${player.name} rolled ${result}. Choose a token.`);
+          setMessage(`${playerName(player)} rolled ${result}. Choose a token.`);
         }
       }
     }, 65);
   }
 
   function moveToken(playerIndex: number, tokenId: number) {
-    if (dice === null || rolling || winner || playerIndex !== turn) return;
+    if (dice === null || rolling || winner || playerIndex !== turn || !canPlay) return;
     const player = activePlayers[playerIndex];
     const token = tokens[player.id][tokenId];
     if (token.progress === -1) {
@@ -268,6 +333,35 @@ export function LudoGame() {
     }
   }
 
+  if (!selectedMatch) {
+    const invitations = matches.filter((match) => match.ludo_match_players.some((player) => player.user_id === currentUserId && player.status === "invited"));
+    return (
+      <section className="ludo-panel ludo-lobby" aria-label="Start a Ludo match">
+        <div className="ludo-lobby-intro"><span>LIVE TABLES</span><h2>Choose your Ludo table</h2><p>Invite members by username. A multiplayer board opens only after everyone accepts.</p></div>
+        <div className="ludo-mode-grid">
+          {([ ["solo", "Solo vs OmoBot", "A quick two-seat game against the computer."], ["duo", "Two players", "Invite one OmoPlay member."], ["squad", "Four players", "Invite three members for a full table."] ] as const).map(([value, title, description]) => <button className={mode === value ? "selected" : ""} key={value} onClick={() => setMode(value)} type="button"><strong>{title}</strong><span>{description}</span></button>)}
+        </div>
+        <button className="button ludo-create" disabled={lobbyBusy} onClick={createLobby} type="button">{lobbyBusy ? "Opening table..." : "Create table"}</button>
+        {invitations.length > 0 && <div className="ludo-invitations"><h3>Your invitations</h3>{invitations.map((match) => <div className="ludo-invite" key={match.id}><span><b>{match.ludo_match_players.find((player) => player.seat === 0)?.username}</b> invited you to a {match.player_count}-player match.</span><div><button className="button-secondary" disabled={lobbyBusy} onClick={() => respond(match.id, false)} type="button">Decline</button><button className="button" disabled={lobbyBusy} onClick={() => respond(match.id, true)} type="button">Accept</button></div></div>)}</div>}
+        {lobbyError && <p className="ludo-lobby-error">{lobbyError}</p>}
+      </section>
+    );
+  }
+
+  if (selectedMatch.status === "waiting") {
+    const isHost = selectedMatch.host_id === currentUserId;
+    const openSeats = selectedMatch.player_count - selectedMatch.ludo_match_players.length;
+    return (
+      <section className="ludo-panel ludo-lobby" aria-label="Ludo waiting room">
+        <button className="text-button" onClick={() => setSelectedMatch(null)} type="button">← Back to tables</button>
+        <div className="ludo-lobby-intro"><span>WAITING ROOM</span><h2>{selectedMatch.player_count}-player table</h2><p>{isHost ? "Invite the remaining players by their username." : "Your seat is reserved. The board opens when all players accept."}</p></div>
+        <div className="ludo-seat-list">{Array.from({ length: selectedMatch.player_count }, (_, seat) => { const player = selectedMatch.ludo_match_players.find((item) => item.seat === seat); return <div key={seat}><span className={`ludo-color-dot ludo-dot-${PLAYERS[seat].id}`} /><b>{player?.username ?? "Open seat"}</b><small>{player?.status ?? "waiting for invite"}</small></div>; })}</div>
+        {isHost && openSeats > 0 && <form className="ludo-invite-form" onSubmit={(event) => { event.preventDefault(); void invitePlayer(); }}><input aria-label="Username to invite" onChange={(event) => setInviteUsername(event.target.value)} placeholder="Enter exact username" value={inviteUsername} /><button className="button" disabled={lobbyBusy || !inviteUsername.trim()} type="submit">Invite player</button></form>}
+        {lobbyError && <p className="ludo-lobby-error">{lobbyError}</p>}
+      </section>
+    );
+  }
+
   return (
     <section className="ludo-panel" aria-label="Ludo Royale game">
       <div className="ludo-toolbar">
@@ -300,7 +394,7 @@ export function LudoGame() {
             <span className="ludo-label">Current turn</span>
             <div className="ludo-turn-name">
               <span className={`ludo-color-dot ludo-dot-${activePlayers[turn].id}`} />
-              {winner ? `${activePlayers.find((player) => player.id === winner)?.name} wins` : activePlayers[turn].name}
+              {winner ? `${playerName(activePlayers.find((player) => player.id === winner) ?? activePlayers[0])} wins` : playerName(activePlayers[turn])}
             </div>
           </div>
 
@@ -311,7 +405,7 @@ export function LudoGame() {
             <button
               type="button"
               className="button ludo-roll"
-              disabled={rolling || dice !== null || winner !== null}
+              disabled={rolling || dice !== null || winner !== null || !canPlay}
               onClick={rollDice}
             >
               {rolling ? "Rolling..." : dice === null ? "Roll die" : "Choose token"}
@@ -324,7 +418,7 @@ export function LudoGame() {
             {activePlayers.map((player, playerIndex) => (
               <div className={turn === playerIndex && !winner ? "active" : ""} key={player.id}>
                 <span className={`ludo-color-dot ludo-dot-${player.id}`} />
-                <strong>{player.name}</strong>
+                <strong>{playerName(player)}</strong>
                 <span>{tokens[player.id].filter((token) => token.progress === 57).length}/4 home</span>
               </div>
             ))}
