@@ -104,10 +104,11 @@ begin
   for v_token in select * from jsonb_array_elements(v_state->'tokens'->v_color) loop
     v_progress := (v_token->>'progress')::integer;
     if v_progress = 57 then continue; end if;
-    foreach v_value in array[v_first, v_second] loop
-      if v_progress = -1 and v_value = 6 then v_move_exists := true; end if;
-      if v_progress >= 0 and v_progress + v_value <= 57 then v_move_exists := true; end if;
-    end loop;
+    if v_progress = -1 and (v_first = 6 or v_second = 6) then
+      v_move_exists := true;
+    elsif v_progress >= 0 and (v_progress + v_first <= 57 or v_progress + v_second <= 57) then
+      v_move_exists := true;
+    end if;
   end loop;
 
   if not v_move_exists then
@@ -121,7 +122,7 @@ begin
     update public.ludo_matches set game_state = v_state where id = p_match_id;
   end if;
   return v_state;
-end if;
+end;
 $$;
 
 create or replace function public.ludo_move_token(p_match_id uuid, p_token_id integer, p_die_indexes integer[])
@@ -206,7 +207,7 @@ begin
     v_destination := case
       when array_length(p_die_indexes,1) = 2 then v_value - 6
       else 0
-    end if;
+    end;
   else
     v_destination := v_progress + v_value;
   end if;
