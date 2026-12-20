@@ -320,9 +320,18 @@ export function LudoGame({ currentUserId, currentUsername }: { currentUserId: st
     setDice([null, null]);
     setSelectedDie(null);
     setCombinedDice(false);
+    const animationTimer = window.setInterval(() => {
+      setDice([
+        Math.floor(Math.random() * 6) + 1,
+        Math.floor(Math.random() * 6) + 1,
+      ]);
+    }, 90);
     void (async () => {
-      await new Promise((resolve) => window.setTimeout(resolve, 650));
-      const { data, error } = await createClient().rpc("ludo_roll_dice", { p_match_id: selectedMatch.id });
+      await new Promise((resolve) => window.setTimeout(resolve, 700));
+      const { data, error } = await createClient().rpc("ludo_roll_dice", {
+        p_match_id: selectedMatch.id,
+      });
+      window.clearInterval(animationTimer);
       setRolling(false);
       if (error) {
         setDice(null);
