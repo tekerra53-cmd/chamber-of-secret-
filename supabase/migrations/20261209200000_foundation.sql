@@ -206,3 +206,5 @@ grant execute on function public.is_main_admin() to authenticated;
 insert into public.seasons (name, starts_at, ends_at)
 values ('Season I', now(), now() + interval '14 days')
 on conflict do nothing;
+
+select to_regprocedure('public.consume_rate_limit(text,integer,integer)');

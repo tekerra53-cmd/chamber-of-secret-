@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { getValidMoves, makeTokens as makeEngineTokens, type GameState } from "@/lib/ludo-engine";
 
 type PlayerColor = "red" | "green" | "yellow" | "blue";
 
@@ -13,7 +14,7 @@ type Token = {
 type Position = { row: number; col: number };
 type LudoMode = "duo" | "squad";
 type LobbyPlayer = { user_id: string | null; username: string; seat: number; color: PlayerColor; player_type: "human" | "computer"; status: "invited" | "accepted" | "declined" };
-type LobbyMatch = { id: string; host_id: string; mode: LudoMode; player_count: number; status: "waiting" | "active" | "finished" | "cancelled"; ludo_match_players: LobbyPlayer[] };
+type LobbyMatch = { id: string; host_id: string; mode: LudoMode; player_count: number; status: "waiting" | "active" | "finished" | "cancelled"; game_state?: GameState | null; ludo_match_players: LobbyPlayer[] };
 
 const PLAYERS: Array<{
   id: PlayerColor;
@@ -110,6 +111,7 @@ export function LudoGame({ currentUserId, currentUsername }: { currentUserId: st
   const [turn, setTurn] = useState(0);
   const [dice, setDice] = useState<[number | null, number | null] | null>(null);
   const [selectedDie, setSelectedDie] = useState<number | null>(null);
+  const [combinedDice, setCombinedDice] = useState(false);
   const [rolling, setRolling] = useState(false);
   const [message, setMessage] = useState("Red begins. Roll both dice.");
   const [winner, setWinner] = useState<PlayerColor | null>(null);
@@ -122,7 +124,7 @@ export function LudoGame({ currentUserId, currentUsername }: { currentUserId: st
     const supabase = createClient();
     const { data, error } = await supabase
       .from("ludo_matches")
-      .select("id,host_id,mode,player_count,status,ludo_match_players(user_id,username,seat,color,player_type,status)")
+      .select("id,host_id,mode,player_count,status,game_state,ludo_match_players(user_id,username,seat,color,player_type,status)")
       .in("status", ["waiting", "active"])
       .order("created_at", { ascending: false });
     if (!error) {
@@ -146,11 +148,29 @@ export function LudoGame({ currentUserId, currentUsername }: { currentUserId: st
     if (selectedMatch?.status === "active") reset(selectedMatch.player_count);
   }, [selectedMatch?.id, selectedMatch?.status, selectedMatch?.player_count]);
 
+  useEffect(() => {
+    const state = selectedMatch?.game_state;
+    if (!state) return;
+    if (state.tokens && Object.keys(state.tokens).length) {
+      setTokens((current) => ({
+        red: state.tokens.red ?? current.red,
+        green: state.tokens.green ?? current.green,
+        yellow: state.tokens.yellow ?? current.yellow,
+        blue: state.tokens.blue ?? current.blue,
+      }));
+    }
+    if (typeof state.turnSeat === "number") setTurn(state.turnSeat);
+    if (Array.isArray(state.dice)) setDice([state.dice[0] ?? null, state.dice[1] ?? null]);
+    else setDice(null);
+    if (state.winner) setWinner(state.winner);
+    if (state.event) setMessage(state.event);
+  }, [selectedMatch?.game_state]);
+
   async function createLobby() {
     setLobbyBusy(true); setLobbyError("");
     const { data, error } = await createClient().rpc("create_ludo_match", { p_mode: mode });
     if (error) setLobbyError(error.message);
-    else { await loadMatches(); setSelectedMatch((await createClient().from("ludo_matches").select("id,host_id,mode,player_count,status,ludo_match_players(user_id,username,seat,color,player_type,status)").eq("id", data).single()).data as LobbyMatch); }
+    else { await loadMatches(); setSelectedMatch((await createClient().from("ludo_matches").select("id,host_id,mode,player_count,status,game_state,ludo_match_players(user_id,username,seat,color,player_type,status)").eq("id", data).single()).data as LobbyMatch); }
     setLobbyBusy(false);
   }
 
@@ -209,6 +229,18 @@ export function LudoGame({ currentUserId, currentUsername }: { currentUserId: st
   const canPlay = mySeat === turn && selectedMatch?.status === "active";
   const activeDie = selectedDie === null ? null : dice?.[selectedDie] ?? null;
   const canMoveWith = (token: Token, value: number | null) => value !== null && (token.progress === -1 ? value === 6 : token.progress + value <= 57);
+  const legalMoveTokenIds = useMemo(() => {
+    if (!dice || !activePlayers[turn]) return new Set<number>();
+    return new Set(
+      getValidMoves(tokens, activePlayers[turn].id, dice)
+        .filter((action) =>
+          combinedDice
+            ? action.dieIndexes.length === 2
+            : selectedDie !== null && action.dieIndexes.length === 1 && action.dieIndexes[0] === selectedDie
+        )
+        .map((action) => action.tokenId),
+    );
+  }, [tokens, turn, activePlayers, dice, combinedDice, selectedDie]);
 
   const boardCells = useMemo(() => {
     const cells = [];
@@ -254,7 +286,7 @@ export function LudoGame({ currentUserId, currentUsername }: { currentUserId: st
                     type="button"
                     key={`${player.id}-${token.id}`}
                     aria-label={`Move ${player.name} token ${token.id + 1}`}
-                    className={`ludo-token ludo-token-${player.id}${turn === activePlayers.indexOf(player) ? " ludo-token-active" : ""}${turn === activePlayers.indexOf(player) && canMoveWith(token, activeDie) ? " ludo-token-movable" : ""}`}
+                    className={`ludo-token ludo-token-${player.id}${turn === activePlayers.indexOf(player) ? " ludo-token-active" : ""}${turn === activePlayers.indexOf(player) && legalMoveTokenIds.has(token.id) ? " ludo-token-movable" : ""}`}
                     onClick={() => moveToken(activePlayers.indexOf(player), token.id)}
                   >
                     {token.id + 1}
@@ -267,7 +299,7 @@ export function LudoGame({ currentUserId, currentUsername }: { currentUserId: st
       }
     }
     return cells;
-  }, [tokens, turn, activePlayers, dice, activeDie]);
+  }, [tokens, turn, activePlayers, dice, activeDie, legalMoveTokenIds]);
 
   function reset(nextPlayerCount = playerCount) {
     setPlayerCount(nextPlayerCount);
@@ -275,111 +307,53 @@ export function LudoGame({ currentUserId, currentUsername }: { currentUserId: st
     setTurn(0);
     setDice(null);
     setSelectedDie(null);
+    setCombinedDice(false);
     setRolling(false);
     setWinner(null);
     setMessage(`${PLAYERS[0].name} begins. Roll both dice.`);
   }
 
   function rollDice() {
-    if (rolling || winner || dice !== null || !canPlay) return;
+    if (rolling || winner || dice !== null || !canPlay || !selectedMatch) return;
     setRolling(true);
-    let ticks = 0;
-    const timer = window.setInterval(() => {
-      setDice([Math.floor(Math.random() * 6) + 1, Math.floor(Math.random() * 6) + 1]);
-      ticks += 1;
-      if (ticks >= 8) {
-        window.clearInterval(timer);
-        const result: [number, number] = [Math.floor(Math.random() * 6) + 1, Math.floor(Math.random() * 6) + 1];
-        setDice(result);
-        setSelectedDie(null);
-        setRolling(false);
-
-        const playerIndex = turn;
-        const player = activePlayers[playerIndex];
-        const canMove = tokens[player.id].some((token) => result.some((value) => canMoveWith(token, value)));
-        if (!canMove) {
-          window.setTimeout(() => {
-            setTurn((turn + 1) % activePlayers.length);
-            setDice(null);
-            setSelectedDie(null);
-            const next = activePlayers[(turn + 1) % activePlayers.length];
-            setMessage(`${playerName(next)} had no move. ${playerName(next)}'s turn.`);
-          }, 700);
-        } else {
-          setMessage(`${playerName(player)} rolled ${result[0]} + ${result[1]}. Pick a die, then a glowing token.`);
-        }
+    void (async () => {
+      const { data, error } = await createClient().rpc("ludo_roll_dice", { p_match_id: selectedMatch.id });
+      setRolling(false);
+      if (error) {
+        setMessage(error.message);
+        return;
       }
-    }, 65);
+      if (data) {
+        setSelectedMatch((current) => current ? { ...current, game_state: data as GameState } : current);
+      }
+    })();
   }
 
   function moveToken(playerIndex: number, tokenId: number) {
-    if (dice === null || activeDie === null || rolling || winner || playerIndex !== turn || !canPlay) return;
-    const dieIndex = selectedDie;
-    if (dieIndex === null) return;
-    const player = activePlayers[playerIndex];
-    const token = tokens[player.id][tokenId];
-    if (token.progress === -1) {
-      if (activeDie !== 6) return;
-    } else if (token.progress + activeDie > 57) {
-      return;
-    }
-
-    const nextProgress = token.progress === -1 ? 0 : token.progress + activeDie;
-    const nextTokens = {
-      ...tokens,
-      [player.id]: tokens[player.id].map((item) =>
-        item.id === tokenId ? { ...item, progress: nextProgress } : item,
-      ),
-    };
-
-    let captureMessage = "";
-    if (nextProgress <= 51) {
-      const movedRingIndex = getRingIndex(playerIndex, nextProgress);
-      if (!SAFE_RING_INDEXES.has(movedRingIndex)) {
-        activePlayers.forEach((other, otherIndex) => {
-          if (other.id === player.id) return;
-          nextTokens[other.id] = nextTokens[other.id].map((otherToken) => {
-            if (otherToken.progress < 0 || otherToken.progress > 51) return otherToken;
-            if (getRingIndex(otherIndex, otherToken.progress) === movedRingIndex) {
-              captureMessage = ` ${player.name} captured ${other.name}!`;
-              return { ...otherToken, progress: -1 };
-            }
-            return otherToken;
-          });
-        });
+    if (!selectedMatch || dice === null || rolling || winner || playerIndex !== turn || !canPlay) return;
+    const dieIndexes = combinedDice ? [1, 2] : selectedDie === null ? null : [selectedDie + 1];
+    if (!dieIndexes) return;
+    void (async () => {
+      const { data, error } = await createClient().rpc("ludo_move_token", {
+        p_match_id: selectedMatch.id,
+        p_token_id: tokenId,
+        p_die_indexes: dieIndexes,
+      });
+      if (error) {
+        setMessage(error.message);
+        return;
       }
-    }
-
-    setTokens(nextTokens);
-    const allHome = nextTokens[player.id].every((item) => item.progress === 57);
-    if (allHome) {
-      setWinner(player.id);
-      setMessage(`${player.name} wins!`);
-      setDice(null);
-      setSelectedDie(null);
-      void finishMatch(player.id);
-      return;
-    }
-
-    if (nextProgress === 57) captureMessage = `${captureMessage ? captureMessage + " " : ""}${player.name} brought a token home!`;
-    const nextDice: [number | null, number | null] = [...dice] as [number | null, number | null];
-    nextDice[dieIndex] = null;
-    const hasRemainingMove = nextDice.some((value) => nextTokens[player.id].some((item) => canMoveWith(item, value)));
-    if (hasRemainingMove) {
-      setDice(nextDice);
-      setSelectedDie(null);
-      setMessage(`${captureMessage ? captureMessage.trim() + " " : ""}Use your remaining die.`);
-    } else if (dice[0] === dice[1]) {
-      setMessage(`${player.name} rolled doubles${captureMessage}. Extra turn — roll again.`);
-      setDice(null);
-      setSelectedDie(null);
-    } else {
-      const nextTurn = (turn + 1) % activePlayers.length;
-      setTurn(nextTurn);
-      setDice(null);
-      setSelectedDie(null);
-      setMessage(`${captureMessage ? captureMessage.trim() + ". " : ""}${activePlayers[nextTurn].name}'s turn.`);
-    }
+      if (data) {
+        setSelectedMatch((current) => current ? { ...current, game_state: data as GameState } : current);
+        setSelectedDie(null);
+        setCombinedDice(false);
+        const winnerColor = (data as GameState).winner;
+        if (winnerColor) {
+          setWinner(winnerColor);
+          void finishMatch(winnerColor);
+        }
+      }
+    })();
   }
 
   if (!selectedMatch) {
@@ -471,10 +445,24 @@ export function LudoGame({ currentUserId, currentUsername }: { currentUserId: st
 
           <div className="ludo-dice-area">
             <div className="ludo-dice-pair" aria-label={dice ? `Dice show ${dice[0] ?? "used"} and ${dice[1] ?? "used"}` : "Dice ready"}>
-              {[0, 1].map((index) => <button type="button" key={index} className={`ludo-die ${rolling ? "rolling" : ""}${selectedDie === index ? " selected" : ""}${dice?.[index] === null ? " used" : ""}`} disabled={!dice?.[index] || rolling} onClick={() => { setSelectedDie(index); setMessage(`Die ${index + 1}: ${dice?.[index]}. Choose a glowing token.`); }}>
+              {[0, 1].map((index) => <button type="button" key={index} className={`ludo-die ${rolling ? "rolling" : ""}${selectedDie === index && !combinedDice ? " selected" : ""}${dice?.[index] === null ? " used" : ""}`} disabled={!dice?.[index] || rolling} onClick={() => { setSelectedDie(index); setCombinedDice(false); setMessage(`Die ${index + 1}: ${dice?.[index]}. Choose a glowing token.`); }}>
                 <span className="ludo-die-value">{dice?.[index] ?? "•"}</span>
               </button>)}
             </div>
+            {dice?.[0] !== null && dice?.[1] !== null && (
+              <button
+                type="button"
+                className={`button-secondary${combinedDice ? " selected" : ""}`}
+                disabled={rolling}
+                onClick={() => {
+                  setCombinedDice(true);
+                  setSelectedDie(null);
+                  setMessage(`Combined move: ${(dice?.[0] ?? 0) + (dice?.[1] ?? 0)} squares. Choose a glowing token.`);
+                }}
+              >
+                Move both dice
+              </button>
+            )}
             <button
               type="button"
               className="button ludo-roll"

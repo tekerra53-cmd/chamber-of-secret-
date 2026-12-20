@@ -1,5 +1,6 @@
 import { MemberHeader } from "@/components/member-header";
 import { DirectMessages } from "@/components/social/direct-messages";
+import { MemberDiscovery } from "@/components/social/member-discovery";
 import { loadMemberPage } from "@/lib/member";
 
 export const dynamic = "force-dynamic";
@@ -20,12 +21,7 @@ export default async function MessagesPage({
   if (friendshipsResult.error) throw new Error("Could not load your friends");
   const friendIds = (friendshipsResult.data ?? []).map((friendship) => friendship.friend_id);
 
-  let friends: Array<{
-    id: string;
-    username: string;
-    avatar_id: string;
-    public_key: string | null;
-  }> = [];
+  let friends: Array<{ id: string; username: string; avatar_id: string; public_key: string | null }> = [];
   if (friendIds.length) {
     const [profilesResult, keysResult] = await Promise.all([
       supabase.from("profiles").select("id,username,avatar_id").in("id", friendIds),
@@ -43,26 +39,41 @@ export default async function MessagesPage({
 
   const requestsResult = await supabase
     .from("friend_requests")
-    .select("id,sender_id")
-    .eq("recipient_id", user.id)
+    .select("id,sender_id,recipient_id")
     .eq("status", "pending")
+    .or(`sender_id.eq.${user.id},recipient_id.eq.${user.id}`)
     .order("created_at", { ascending: false });
   if (requestsResult.error) throw new Error("Could not load friend requests");
   const requestRows = requestsResult.data ?? [];
+  const sentRequestIds = requestRows
+    .filter((request) => request.sender_id === user.id)
+    .map((request) => request.recipient_id);
+  const receivedRequestIds = requestRows
+    .filter((request) => request.recipient_id === user.id)
+    .map((request) => request.sender_id);
+  const incomingRows = requestRows.filter((request) => request.recipient_id === user.id);
+  const membersResult = await supabase
+    .from("profiles")
+    .select("id,username,avatar_id")
+    .eq("status", "approved")
+    .neq("id", user.id)
+    .order("created_at", { ascending: false })
+    .limit(8);
+  if (membersResult.error) throw new Error("Could not load members");
   let incomingRequests: Array<{
     id: string;
     sender_id: string;
     username: string;
     avatar_id: string;
   }> = [];
-  if (requestRows.length) {
+  if (incomingRows.length) {
     const requestProfiles = await supabase
       .from("profiles")
       .select("id,username,avatar_id")
-      .in("id", requestRows.map((request) => request.sender_id));
+      .in("id", incomingRows.map((request) => request.sender_id));
     if (requestProfiles.error) throw new Error("Could not load friend request profiles");
     const profileById = new Map((requestProfiles.data ?? []).map((member) => [member.id, member]));
-    incomingRequests = requestRows.flatMap((request) => {
+    incomingRequests = incomingRows.flatMap((request) => {
       const sender = profileById.get(request.sender_id);
       return sender ? [{ ...sender, id: request.id, sender_id: request.sender_id }] : [];
     });
@@ -85,6 +96,19 @@ export default async function MessagesPage({
           friends={friends}
           incomingRequests={incomingRequests}
           initialFriendId={params.friend}
+        />
+      </section>
+      <section className="panel social-panel" id="find-members" aria-labelledby="find-members-heading">
+        <div className="dashboard-feed-heading">
+          <h2 id="find-members-heading">Find members</h2>
+          <span className="dashboard-feed-label">Search and grow your circle</span>
+        </div>
+        <MemberDiscovery
+          friendIds={friendIds}
+          members={membersResult.data ?? []}
+          receivedRequestIds={receivedRequestIds}
+          sentRequestIds={sentRequestIds}
+          userId={user.id}
         />
       </section>
     </main>

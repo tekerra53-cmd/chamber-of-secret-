@@ -1,6 +1,5 @@
 import { GameLibrary } from "@/components/game-library";
 import { MemberHeader } from "@/components/member-header";
-import { MemberDiscovery } from "@/components/social/member-discovery";
 import { loadMemberPage } from "@/lib/member";
 import { fetchSmashRound } from "@/lib/smash";
 
@@ -21,8 +20,6 @@ export default async function DashboardPage() {
     announcementsResult,
     ludoResults,
     speedResults,
-    membersResult,
-    requestsResult,
   ] = await Promise.all([
     fetchSmashRound(supabase),
     supabase
@@ -50,33 +47,12 @@ export default async function DashboardPage() {
       .in("user_id", feedMemberIds)
       .order("created_at", { ascending: false })
       .limit(12),
-    supabase
-      .from("profiles")
-      .select("id,username,avatar_id")
-      .eq("status", "approved")
-      .neq("id", user.id)
-      .order("created_at", { ascending: false })
-      .limit(8),
-    supabase
-      .from("friend_requests")
-      .select("sender_id,recipient_id")
-      .eq("status", "pending")
-      .or(`sender_id.eq.${user.id},recipient_id.eq.${user.id}`),
   ]);
   if (seasonResult.error) throw new Error("Could not load the current season");
   if (announcementsResult.error) throw new Error("Could not load announcements");
   if (ludoResults.error) throw new Error("Could not load your friends' shared victories");
   if (speedResults.error) throw new Error("Could not load shared Death by Speed results");
-  if (membersResult.error) throw new Error("Could not load members");
-  if (requestsResult.error) throw new Error("Could not load friend requests");
 
-  const requests = requestsResult.data ?? [];
-  const sentRequestIds = requests
-    .filter((request) => request.sender_id === user.id)
-    .map((request) => request.recipient_id);
-  const receivedRequestIds = requests
-    .filter((request) => request.recipient_id === user.id)
-    .map((request) => request.sender_id);
   const sharedWins = [
     ...(ludoResults.data ?? []).map((result) => ({
       id: `ludo-${result.id}`,
@@ -127,19 +103,6 @@ export default async function DashboardPage() {
         ) : (
           <div className="empty">No community announcements right now.</div>
         )}
-      </section>
-      <section className="panel dashboard-updates" id="find-members-title" aria-labelledby="find-members-heading">
-        <div className="dashboard-feed-heading">
-          <h2 id="find-members-heading">Find members</h2>
-          <span className="dashboard-feed-label">Search and grow your circle</span>
-        </div>
-        <MemberDiscovery
-          friendIds={friendIds}
-          members={membersResult.data ?? []}
-          receivedRequestIds={receivedRequestIds}
-          sentRequestIds={sentRequestIds}
-          userId={user.id}
-        />
       </section>
       <section className="panel dashboard-updates ludo-results-feed" aria-labelledby="ludo-results-title">
         <div className="dashboard-feed-heading">

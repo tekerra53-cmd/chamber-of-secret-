@@ -4,7 +4,8 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start"
+    "start": "next start",
+    "test:ludo": "node --experimental-strip-types --test lib/ludo-engine.test.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.7.0",

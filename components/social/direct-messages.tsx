@@ -245,7 +245,7 @@ export function DirectMessages({
         <aside className="social-friend-list" aria-label="Friends">
           <div className="social-chat-list-heading">
             <h2>Your friends</h2>
-            <Link href="/dashboard#find-members-title">Find people</Link>
+            <Link href="/messages#find-members">Find people</Link>
           </div>
           {friends.length ? friends.map((friend) => (
             <button
@@ -314,7 +314,7 @@ export function DirectMessages({
             <div className="social-no-conversation">
               <h2>Make your first connection</h2>
               <p>Find members, add a friend, and message each other privately.</p>
-              <Link className="button" href="/dashboard#find-members-title">Find members</Link>
+              <Link className="button" href="/messages#find-members">Find members</Link>
             </div>
           )}
         </section>
