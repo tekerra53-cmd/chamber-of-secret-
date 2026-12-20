@@ -12,9 +12,9 @@ type Token = {
 };
 
 type Position = { row: number; col: number };
-type LudoMode = "duo" | "squad";
+type LudoMode = "duo" | "trio" | "squad";
 type LobbyPlayer = { user_id: string | null; username: string; seat: number; color: PlayerColor; player_type: "human" | "computer"; status: "invited" | "accepted" | "declined" };
-type LobbyMatch = { id: string; host_id: string; mode: LudoMode; player_count: number; status: "waiting" | "active" | "finished" | "cancelled"; game_state?: GameState | null; ludo_match_players: LobbyPlayer[] };
+type LobbyMatch = { id: string; host_id: string; mode: LudoMode; player_count: number; status: "waiting" | "active" | "finished" | "cancelled"; turn_seat?: number; game_state?: GameState | null; ludo_match_players: LobbyPlayer[] };
 
 const PLAYERS: Array<{
   id: PlayerColor;
@@ -100,7 +100,7 @@ function getTokenPosition(playerIndex: number, token: Token): Position | null {
 }
 
 export function LudoGame({ currentUserId, currentUsername }: { currentUserId: string; currentUsername: string }) {
-  const [playerCount, setPlayerCount] = useState(4);
+  const [playerCount, setPlayerCount] = useState(2);
   const [matches, setMatches] = useState<LobbyMatch[]>([]);
   const [selectedMatch, setSelectedMatch] = useState<LobbyMatch | null>(null);
   const [mode, setMode] = useState<LudoMode>("duo");
@@ -124,7 +124,7 @@ export function LudoGame({ currentUserId, currentUsername }: { currentUserId: st
     const supabase = createClient();
     const { data, error } = await supabase
       .from("ludo_matches")
-      .select("id,host_id,mode,player_count,status,game_state,ludo_match_players(user_id,username,seat,color,player_type,status)")
+      .select("id,host_id,mode,player_count,status,turn_seat,game_state,ludo_match_players(user_id,username,seat,color,player_type,status)")
       .in("status", ["waiting", "active"])
       .order("created_at", { ascending: false });
     if (!error) {
@@ -145,7 +145,7 @@ export function LudoGame({ currentUserId, currentUsername }: { currentUserId: st
   }, [loadMatches]);
 
   useEffect(() => {
-    if (selectedMatch?.status === "active") reset(selectedMatch.player_count);
+    if (selectedMatch?.player_count) setPlayerCount(selectedMatch.player_count);
   }, [selectedMatch?.id, selectedMatch?.status, selectedMatch?.player_count]);
 
   useEffect(() => {
@@ -159,18 +159,19 @@ export function LudoGame({ currentUserId, currentUsername }: { currentUserId: st
         blue: state.tokens.blue ?? current.blue,
       }));
     }
-    if (typeof state.turnSeat === "number") setTurn(state.turnSeat);
+    if (typeof selectedMatch.turn_seat === "number") setTurn(selectedMatch.turn_seat);
+    else if (typeof state.turnSeat === "number") setTurn(state.turnSeat);
     if (Array.isArray(state.dice)) setDice([state.dice[0] ?? null, state.dice[1] ?? null]);
     else setDice(null);
     if (state.winner) setWinner(state.winner);
     if (state.event) setMessage(state.event);
-  }, [selectedMatch?.game_state]);
+  }, [selectedMatch?.game_state, selectedMatch?.turn_seat]);
 
   async function createLobby() {
     setLobbyBusy(true); setLobbyError("");
     const { data, error } = await createClient().rpc("create_ludo_match", { p_mode: mode });
     if (error) setLobbyError(error.message);
-    else { await loadMatches(); setSelectedMatch((await createClient().from("ludo_matches").select("id,host_id,mode,player_count,status,game_state,ludo_match_players(user_id,username,seat,color,player_type,status)").eq("id", data).single()).data as LobbyMatch); }
+    else { await loadMatches(); setSelectedMatch((await createClient().from("ludo_matches").select("id,host_id,mode,player_count,status,turn_seat,game_state,ludo_match_players(user_id,username,seat,color,player_type,status)").eq("id", data).single()).data as LobbyMatch); }
     setLobbyBusy(false);
   }
 
@@ -301,8 +302,8 @@ export function LudoGame({ currentUserId, currentUsername }: { currentUserId: st
     return cells;
   }, [tokens, turn, activePlayers, dice, activeDie, legalMoveTokenIds]);
 
-  function reset(nextPlayerCount = playerCount) {
-    setPlayerCount(nextPlayerCount);
+  function reset() {
+    if (selectedMatch?.player_count) setPlayerCount(selectedMatch.player_count);
     setTokens(makeTokens());
     setTurn(0);
     setDice(null);
@@ -316,7 +317,11 @@ export function LudoGame({ currentUserId, currentUsername }: { currentUserId: st
   function rollDice() {
     if (rolling || winner || dice !== null || !canPlay || !selectedMatch) return;
     setRolling(true);
+    setDice([Math.floor(Math.random() * 6) + 1, Math.floor(Math.random() * 6) + 1]);
+    setSelectedDie(null);
+    setCombinedDice(false);
     void (async () => {
+      await new Promise((resolve) => window.setTimeout(resolve, 650));
       const { data, error } = await createClient().rpc("ludo_roll_dice", { p_match_id: selectedMatch.id });
       setRolling(false);
       if (error) {
@@ -363,10 +368,10 @@ export function LudoGame({ currentUserId, currentUsername }: { currentUserId: st
       <section className="ludo-panel ludo-lobby" aria-label="Start a Ludo match">
         <div className="ludo-lobby-intro"><span>LIVE TABLES</span><h2>Choose your Ludo table</h2><p>Every table is human-only. It starts only after every required player has joined.</p></div>
         <div className="ludo-mode-grid">
-          {([ ["duo", "Two-player duel", "Open a public table for one OmoPlay member."], ["squad", "Four-player Royale", "Open a table and fill three more seats."] ] as const).map(([value, title, description]) => <button className={mode === value ? "selected" : ""} key={value} onClick={() => setMode(value)} type="button"><strong>{title}</strong><span>{description}</span></button>)}
+          {([ ["duo", "Two-player duel", "Open a table for one opponent."], ["trio", "Three-player Royale", "Open a table and fill two more seats."], ["squad", "Four-player Royale", "Open a table and fill three more seats."] ] as const).map(([value, title, description]) => <button className={mode === value ? "selected" : ""} key={value} onClick={() => setMode(value)} type="button"><strong>{title}</strong><span>{description}</span></button>)}
         </div>
         <button className="button ludo-create" disabled={lobbyBusy} onClick={createLobby} type="button">{lobbyBusy ? "Opening table..." : "Create table"}</button>
-        {openTables.length > 0 && <div className="ludo-invitations"><h3>Open tables</h3>{openTables.map((match) => { const seated = match.ludo_match_players.some((player) => player.user_id === currentUserId); return <div className="ludo-invite" key={match.id}><span><b>{match.player_count}-player {match.mode === "squad" ? "Royale" : "duel"}</b> · {match.ludo_match_players.map((player) => player.username).join(", ")} · {match.player_count - match.ludo_match_players.length} seat{match.player_count - match.ludo_match_players.length === 1 ? "" : "s"} open</span>{seated ? <button className="button-secondary" onClick={() => setSelectedMatch(match)} type="button">View table</button> : <button className="button" disabled={lobbyBusy} onClick={() => void joinTable(match.id)} type="button">Join table</button>}</div>; })}</div>}
+        {openTables.length > 0 && <div className="ludo-invitations"><h3>Open tables</h3>{openTables.map((match) => { const seated = match.ludo_match_players.some((player) => player.user_id === currentUserId); return <div className="ludo-invite" key={match.id}><span><b>{match.player_count}-player {match.mode === "duo" ? "duel" : "Royale"}</b> · {match.ludo_match_players.map((player) => player.username).join(", ")} · {match.player_count - match.ludo_match_players.length} seat{match.player_count - match.ludo_match_players.length === 1 ? "" : "s"} open</span>{seated ? <button className="button-secondary" onClick={() => setSelectedMatch(match)} type="button">View table</button> : <button className="button" disabled={lobbyBusy} onClick={() => void joinTable(match.id)} type="button">Join table</button>}</div>; })}</div>}
         {ongoingTables.length > 0 && <div className="ludo-invitations"><h3>Ongoing games</h3>{ongoingTables.map((match) => { const seated = match.ludo_match_players.some((player) => player.user_id === currentUserId); return <div className="ludo-invite" key={match.id}><span><b>{match.player_count}-player game in progress</b> · {match.ludo_match_players.map((player) => player.username).join(" vs ")}</span>{seated ? <button className="button" onClick={() => setSelectedMatch(match)} type="button">Resume game</button> : <small className="ludo-ongoing-label">IN PROGRESS</small>}</div>; })}</div>}
         {lobbyError && <p className="ludo-lobby-error">{lobbyError}</p>}
       </section>
@@ -395,16 +400,9 @@ export function LudoGame({ currentUserId, currentUsername }: { currentUserId: st
           <div><small>OMO PLAY · COMPETITIVE TABLE</small><h2>Ludo Royale</h2></div>
         </div>
         <div className="ludo-player-count" aria-label="Number of players">
-          {[2, 3, 4].map((count) => (
-            <button
-              type="button"
-              className={playerCount === count ? "selected" : ""}
-              key={count}
-              onClick={() => reset(count)}
-            >
-              {count} players
-            </button>
-          ))}
+          <button type="button" className="selected" disabled>
+            {playerCount} players
+          </button>
         </div>
         <button className="button-secondary" type="button" onClick={() => reset()}>
           New match

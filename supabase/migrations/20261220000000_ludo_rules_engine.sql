@@ -78,9 +78,13 @@ begin
   if v_seat is null or v_seat <> v_match.turn_seat then raise exception 'It is not your turn'; end if;
 
   v_state := v_match.game_state;
-  if v_state->'tokens' is null then v_state := public.ludo_initial_game_state(); end if;
+  if v_state->'tokens' is null or v_state->'tokens' = '{}'::jsonb then
+    v_state := public.ludo_initial_game_state();
+  end if;
   v_state := jsonb_set(v_state, '{turnSeat}', to_jsonb(v_match.turn_seat));
-  if v_state->'dice' is not null then raise exception 'Dice are already rolled'; end if;
+  if v_state->'dice' is not null and v_state->'dice' <> 'null'::jsonb then
+    raise exception 'Dice are already rolled';
+  end if;
 
   v_first := 1 + floor(random() * 6)::integer;
   v_second := 1 + floor(random() * 6)::integer;
@@ -165,16 +169,16 @@ begin
 
   v_state := v_match.game_state;
   v_dice := v_state->'dice';
-  if v_dice is null then raise exception 'Roll the dice first'; end if;
+  if v_dice is null or v_dice = 'null'::jsonb then raise exception 'Roll the dice first'; end if;
   if p_die_indexes is null or array_length(p_die_indexes,1) is null or array_length(p_die_indexes,1) > 2 then raise exception 'Choose one die or both dice'; end if;
   if array_length(p_die_indexes,1) = 2 and p_die_indexes[1] = p_die_indexes[2] then raise exception 'A die cannot be used twice'; end if;
-  if array_length(p_die_indexes,1) = 1 and p_die_indexes[1] = 1 and (v_dice->>0) is null then
+  if array_length(p_die_indexes,1) = 1 and p_die_indexes[1] = 1 and (v_dice->>0) in ('','null') then
     raise exception 'That die has already been used';
   end if;
-  if array_length(p_die_indexes,1) = 1 and p_die_indexes[1] = 2 and (v_dice->>1) is null then
+  if array_length(p_die_indexes,1) = 1 and p_die_indexes[1] = 2 and (v_dice->>1) in ('','null') then
     raise exception 'That die has already been used';
   end if;
-  if array_length(p_die_indexes,1) = 2 and ((v_dice->>0) is null or (v_dice->>1) is null) then
+  if array_length(p_die_indexes,1) = 2 and ((v_dice->>0) in ('','null') or (v_dice->>1) in ('','null')) then
     raise exception 'Both dice must still be available';
   end if;
 
