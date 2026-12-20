@@ -159,8 +159,8 @@ export function LudoGame({ currentUserId, currentUsername }: { currentUserId: st
         blue: state.tokens.blue ?? current.blue,
       }));
     }
-    if (typeof selectedMatch.turn_seat === "number") setTurn(selectedMatch.turn_seat);
-    else if (typeof state.turnSeat === "number") setTurn(state.turnSeat);
+    if (typeof state.turnSeat === "number") setTurn(state.turnSeat);
+    else if (typeof selectedMatch.turn_seat === "number") setTurn(selectedMatch.turn_seat);
     if (Array.isArray(state.dice)) setDice([state.dice[0] ?? null, state.dice[1] ?? null]);
     else setDice(null);
     if (state.winner) setWinner(state.winner);
@@ -317,7 +317,7 @@ export function LudoGame({ currentUserId, currentUsername }: { currentUserId: st
   function rollDice() {
     if (rolling || winner || dice !== null || !canPlay || !selectedMatch) return;
     setRolling(true);
-    setDice([Math.floor(Math.random() * 6) + 1, Math.floor(Math.random() * 6) + 1]);
+    setDice([null, null]);
     setSelectedDie(null);
     setCombinedDice(false);
     void (async () => {
@@ -325,6 +325,9 @@ export function LudoGame({ currentUserId, currentUsername }: { currentUserId: st
       const { data, error } = await createClient().rpc("ludo_roll_dice", { p_match_id: selectedMatch.id });
       setRolling(false);
       if (error) {
+        setDice(null);
+        setSelectedDie(null);
+        setCombinedDice(false);
         setMessage(error.message);
         return;
       }

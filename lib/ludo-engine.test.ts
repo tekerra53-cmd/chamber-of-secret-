@@ -22,6 +22,12 @@ test("a combined 6 and 3 move advances a yard token by 3", () => {
   assert(moves.some((move) => move.tokenId === 0 && move.destination === 3 && move.dieIndexes.length === 2));
 });
 
+test("a combined 6 and 2 move releases and advances a yard token by 2", () => {
+  const tokens = makeTokens();
+  const moves = getValidMoves(tokens, "red", [6, 2]);
+  assert(moves.some((move) => move.tokenId === 0 && move.destination === 2 && move.dieIndexes.length === 2));
+});
+
 test("landing on an opponent on unsafe square captures", () => {
   const tokens = makeTokens() as GameTokens;
   tokens.red[0].progress = 9;
